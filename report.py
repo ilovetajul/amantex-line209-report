@@ -90,12 +90,15 @@ def main():
 
     lines = []
     for idx, row in enumerate(rows, start=1):
-        # শেষ দিক থেকে কলাম অবস্থান সব রো-তেই সমান থাকে
-        job_raw = row[-30] if len(row) >= 30 else ""
+        # ১ম সারির শেষে ৪টি বাড়তি মার্জ করা কলাম থাকে, ২য়/পরবর্তী সারিতে থাকে না
+        offset = 4 if (idx == 1 or len(row) >= 32) else 0
+
+        job_idx = -26 - offset
+        job_raw = row[job_idx] if len(row) >= abs(job_idx) else ""
         job_no = job_raw.strip().splitlines()[0].strip() if job_raw.strip() else "N/A"
 
-        hours = row[-25:-10]
-        total_prod = clean_num(row[-6])
+        hours = row[-21 - offset : -6 - offset]
+        total_prod = clean_num(row[-2 - offset])
 
         if hour_no and len(hours) >= hour_no:
             h_label = f"{hour_no}ম ঘণ্টা"
