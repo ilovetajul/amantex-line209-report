@@ -21,7 +21,7 @@ def find_209_rows(page):
                     const firstTd = trs[i].querySelector('td');
                     if (!firstTd) continue;
                     const txt = firstTd.innerText.trim();
-                    if (txt === '209' || txt.startsWith('209\\n')) {
+                    if (txt === '203' || txt.startsWith('203\\n')) {
                         const span = parseInt(firstTd.getAttribute('rowspan') || '1', 10);
                         const result = [];
                         for (let k = 0; k < span && (i + k) < trs.length; k++) {
@@ -90,15 +90,16 @@ def main():
 
     lines = []
     for idx, row in enumerate(rows, start=1):
-        # ১ম সারির শেষে ৪টি বাড়তি মার্জ করা কলাম থাকে, ২য়/পরবর্তী সারিতে থাকে না
-        offset = 4 if (idx == 1 or len(row) >= 32) else 0
+        if idx == 1 or len(row) >= 32:
+            job_raw = row[-30] if len(row) >= 30 else ""
+            hours = row[-25:-10]
+            total_prod = clean_num(row[-6])
+        else:
+            job_raw = row[-25] if len(row) >= 25 else ""
+            hours = row[-20:-5]
+            total_prod = clean_num(row[-2])
 
-        job_idx = -26 - offset
-        job_raw = row[job_idx] if len(row) >= abs(job_idx) else ""
         job_no = job_raw.strip().splitlines()[0].strip() if job_raw.strip() else "N/A"
-
-        hours = row[-21 - offset : -6 - offset]
-        total_prod = clean_num(row[-2 - offset])
 
         if hour_no and len(hours) >= hour_no:
             h_label = f"{hour_no}ম ঘণ্টা"
