@@ -12,21 +12,29 @@ HOUR_MAP = {
     14: 5, 15: 6, 16: 7, 17: 8, 18: 9, 19: 10, 20: 11,
 }
 
-def find_209_in_frames(page):
+def find_209_rows(page):
     for frame in page.frames:
         try:
-            row = frame.evaluate("""() => {
-                const rows = Array.from(document.querySelectorAll('tr'));
-                for (const r of rows) {
-                    const cells = Array.from(r.querySelectorAll('td')).map(c => c.innerText.trim());
-                    if (cells.length > 10 && (cells[0] === '209' || cells[0].startsWith('209\\n'))) {
-                        return cells;
+            rows = frame.evaluate("""() => {
+                const trs = Array.from(document.querySelectorAll('tr'));
+                for (let i = 0; i < trs.length; i++) {
+                    const firstTd = trs[i].querySelector('td');
+                    if (!firstTd) continue;
+                    const txt = firstTd.innerText.trim();
+                    if (txt === '209' || txt.startsWith('209\\n')) {
+                        const span = parseInt(firstTd.getAttribute('rowspan') || '1', 10);
+                        const result = [];
+                        for (let k = 0; k < span && (i + k) < trs.length; k++) {
+                            const cells = Array.from(trs[i + k].querySelectorAll('td')).map(c => c.innerText.trim());
+                            if (cells.length >= 25) result.push(cells);
+                        }
+                        return result;
                     }
                 }
                 return null;
             }""")
-            if row:
-                return row
+            if rows:
+                return rows
         except Exception:
             continue
     return None
@@ -43,32 +51,28 @@ def fetch_line_209():
         page.goto(URL, wait_until="networkidle", timeout=60000)
         page.wait_for_timeout(5000)
 
-        target_row = find_209_in_frames(page)
+        rows = find_209_rows(page)
 
-        # যদি U-2 এর ডেটা লোড না হয়ে থাকে, তবে U-2 বাটনে ক্লিক করে আবার চেষ্টা করা
-        if not target_row:
+        if not rows:
             for frame in page.frames:
                 try:
                     u2_btn = frame.get_by_text("U-2", exact=True).first
                     if u2_btn.is_visible(timeout=3000):
                         u2_btn.click()
                         page.wait_for_timeout(10000)
-                        target_row = find_209_in_frames(page)
-                        if target_row:
+                        rows = find_209_rows(page)
+                        if rows:
                             break
                 except Exception:
                     continue
 
-        debug_text = ""
-        if not target_row:
-            try:
-                debug_text = page.evaluate("() => document.body ? document.body.innerText.slice(0, 400) : 'Empty body'")
-            except Exception as e:
-                debug_text = str(e)
-
-        title = page.title()
         browser.close()
-        return {"targetRow": target_row, "title": title, "debugText": debug_text}
+        return rows
+
+def clean_num(val):
+    if not val or not val.strip():
+        return "0"
+    return val.strip().split()[0]
 
 def send_telegram(message):
     api_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
@@ -78,33 +82,36 @@ def send_telegram(message):
 def main():
     bd_now = datetime.now(timezone(timedelta(hours=6)))
     hour_no = HOUR_MAP.get(bd_now.hour)
-    result = fetch_line_209()
-    row = result.get("targetRow")
+    rows = fetch_line_209()
 
-    if not row:
-        send_telegram(
-            f"⚠️ লাইন ২০৯ পাওয়া যায়নি।\n"
-            f"পেজ টাইটেল: {result.get('title')}\n"
-            f"পেজের লেখা:\n{result.get('debugText')}"
-        )
+    if not rows:
+        send_telegram("⚠️ লাইন ২০৯-এর ডেটা পাওয়া যায়নি।")
         return
 
-    # টেবিলের কলাম অনুযায়ী ঘণ্টা (১ থেকে ১৫) ও টোটাল বের করা
-    # সাধারণত কলাম ০..১২ পর্যন্ত লাইন/বায়ার/টার্গেট তথ্য, ১৩..২৭ পর্যন্ত ১ম–১৫শ ঘণ্টা
-    # তবে কলাম সংখ্যা সামান্য কমবেশি হলেও যেন সঠিক তথ্য দেখায় তাই সব ঘণ্টার মান দেখানো হচ্ছে
-    cleaned = [c.replace("\n", " / ") for c in row]
-    time_label = bd_now.strftime("%d-%m-%Y %I:%M %p")
-    header_label = f"{hour_no}ম ঘণ্টা" if hour_no else "সর্বশেষ অবস্থা"
+    lines = []
+    for idx, row in enumerate(rows, start=1):
+        # শেষ দিক থেকে কলাম অবস্থান সব রো-তেই সমান থাকে
+        job_raw = row[-30] if len(row) >= 30 else ""
+        job_no = job_raw.strip().splitlines()[0].strip() if job_raw.strip() else "N/A"
 
-    # ১-১৫ ঘণ্টার অংশটি সাধারণত মোট কলামের মাঝামাঝি থাকে; পুরো রো-এর সংখ্যাগুলো পরিষ্কারভাবে সাজানো
-    details = " | ".join([c for c in cleaned if c])
-    msg = (
-        f"📊 লাইন ২০৯ প্রোডাকশন রিপোর্ট\n"
-        f"🕒 সময়: {time_label} ({header_label})\n\n"
-        f"{details}"
-    )
-    send_telegram(msg)
+        hours = row[-25:-10]
+        total_prod = clean_num(row[-6])
+
+        if hour_no and len(hours) >= hour_no:
+            h_label = f"{hour_no}ম ঘণ্টা"
+            h_val = clean_num(hours[hour_no - 1])
+        else:
+            filled = [(i + 1, clean_num(h)) for i, h in enumerate(hours) if h.strip()]
+            if filled:
+                last_h, h_val = filled[-1]
+                h_label = f"{last_h}ম ঘণ্টা"
+            else:
+                h_label = "ঘণ্টা"
+                h_val = "0"
+
+        lines.append(f"{idx}. ATL:{job_no}, {h_label}: {h_val}, টোটাল: {total_prod}")
+
+    send_telegram("\n".join(lines))
 
 if __name__ == "__main__":
     main()
-    
