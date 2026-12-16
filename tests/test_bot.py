@@ -30,6 +30,7 @@ class BotTests(unittest.TestCase):
         self.assertGreater(len(chunks), 1)
         self.assertTrue(all(len(chunk) <= 2500 for chunk in chunks))
 
+    @patch.dict("os.environ", {"TELEGRAM_ALLOWED_CHAT_IDS": "123"})
     @patch("bot._send")
     def test_help_command(self, send):
         handle_update(
