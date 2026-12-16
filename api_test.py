@@ -166,11 +166,8 @@ def fetch_report(unit: str | None, line: str | None, report_date: str) -> dict:
                     "unit": unit_code,
                     "line": line_code,
                     "line_id": item.get("HR_PROD_LINE_ID"),
-                    "total_gwh": total_gwh,
-                    "total_otwh": total_otwh,
-                    "total_prod": total,
-                    "hourly": hourly,
-                    "hourly_sum": hourly_sum,
+                    "hourly_entry_count": len(hourly),
+                    "has_production": total > 0 or hourly_sum > 0,
                     "hourly_matches_total": abs(hourly_sum - total) < 0.0001,
                 })
 
@@ -224,17 +221,10 @@ def main() -> int:
             print("\n--------------------------------------")
             print(f"Unit {row['unit']} | Line {row['line']} | Production record")
             print(
-                f"Total: {row['total_prod']:g} "
-                f"(GWH {row['total_gwh']:g} + OTWH {row['total_otwh']:g})"
+                f"Hourly rows: {row['hourly_entry_count']} | "
+                f"Production present: {row['has_production']} | "
+                f"Hourly-total check: {row['hourly_matches_total']}"
             )
-            print(
-                f"Hourly sum: {row['hourly_sum']:g} | "
-                f"Matches total: {row['hourly_matches_total']}"
-            )
-            print("Hourly: " + ", ".join(
-                f"{hour['hour_no']}={hour['production_qty']:g}"
-                for hour in row["hourly"]
-            ))
 
         Path(args.output).write_text(
             json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8"
