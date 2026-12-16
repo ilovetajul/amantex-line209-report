@@ -1,9 +1,6 @@
 name: ERP API Diagnostic
 
 on:
-  push:
-    branches:
-      - feature/erp-api-test
   workflow_dispatch:
     inputs:
       unit:
