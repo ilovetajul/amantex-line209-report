@@ -166,10 +166,6 @@ def fetch_report(unit: str | None, line: str | None, report_date: str) -> dict:
                     "unit": unit_code,
                     "line": line_code,
                     "line_id": item.get("HR_PROD_LINE_ID"),
-                    "job_no": item.get("JOB_NO"),
-                    "buyer": item.get("BYR_ACC_GRP_NAME_EN"),
-                    "style": item.get("STYLE_NO"),
-                    "order": item.get("ORDER_NO"),
                     "total_gwh": total_gwh,
                     "total_otwh": total_otwh,
                     "total_prod": total,
@@ -226,7 +222,7 @@ def main() -> int:
 
         for row in result["records"]:
             print("\n--------------------------------------")
-            print(f"Unit {row['unit']} | Line {row['line']} | Job {row['job_no'] or 'N/A'}")
+            print(f"Unit {row['unit']} | Line {row['line']} | Production record")
             print(
                 f"Total: {row['total_prod']:g} "
                 f"(GWH {row['total_gwh']:g} + OTWH {row['total_otwh']:g})"
