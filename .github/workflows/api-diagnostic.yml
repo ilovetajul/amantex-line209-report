@@ -24,8 +24,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Checkout selected diagnostic branch
+      - name: Checkout diagnostic source branch
         uses: actions/checkout@v4
+        with:
+          ref: feature/erp-api-test
 
       - name: Set up Python
         uses: actions/setup-python@v5
