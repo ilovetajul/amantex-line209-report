@@ -83,6 +83,13 @@ def handle_update(update: dict[str, Any], token: str) -> None:
     chat_id = chat.get("id")
     if chat_id is None:
         return
+    allowed = {
+        item.strip()
+        for item in os.environ.get("TELEGRAM_ALLOWED_CHAT_IDS", "").split(",")
+        if item.strip()
+    }
+    if not allowed or str(chat_id) not in allowed:
+        return
     text = str(message["text"]).strip()
     # Ignore commands addressed to a different bot and remove our own suffix.
     text = re.sub(r"@\w+", "", text.split()[0], count=1) + (
