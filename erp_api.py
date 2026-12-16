@@ -57,9 +57,13 @@ def fetch_production(report_date: str | None = None) -> dict:
         floors_payload = _get_json(session, "/api/common/GetSewingFloorData")
         floors = _as_list(floors_payload, ("data", "obList", "items", "rows"), "unit list")
         floor_ids = []
+        floor_codes = []
         for floor in floors:
-            if isinstance(floor, dict) and floor.get("HR_PROD_FLR_ID") is not None:
-                floor_ids.append(str(floor["HR_PROD_FLR_ID"]))
+            if isinstance(floor, dict):
+                if floor.get("HR_PROD_FLR_ID") is not None:
+                    floor_ids.append(str(floor["HR_PROD_FLR_ID"]))
+                if floor.get("FLOOR_CODE"):
+                    floor_codes.append(str(floor["FLOOR_CODE"]))
         if not floor_ids:
             raise ValueError("ERP unit list is empty")
 
@@ -117,6 +121,7 @@ def fetch_production(report_date: str | None = None) -> dict:
             })
     return {
         "date": day,
-        "units": sorted(units),
+        "units": sorted(set(floor_codes)),
+        "active_units": sorted(units),
         "records": records,
     }
