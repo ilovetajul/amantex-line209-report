@@ -1,0 +1,25 @@
+name: Telegram Bot CI
+
+on:
+  push:
+    branches:
+      - feature/telegram-multiline-bot
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install dependencies
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+      - name: Compile Python files
+        run: python -m compileall -q api bot.py erp_api.py tests
+      - name: Run unit tests
+        run: python -m unittest discover -s tests -v
