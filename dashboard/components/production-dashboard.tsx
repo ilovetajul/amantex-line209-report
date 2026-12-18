@@ -120,8 +120,8 @@ export default function ProductionDashboard() {
   }));
   const hourlyLabels = [...hourlyMap.keys()];
   const hourlyValues = [...hourlyMap.values()];
-  const unitTotals = [...new Set((data?.records || []).map(r=>r.unit))].sort().map(u => ({
-    unit:u, achieved:sum((data?.records || []).filter(r=>r.unit===u))
+  const unitTotals = [...new Set(records.map(r=>r.unit))].sort().map(u => ({
+    unit:u, achieved:sum(records.filter(r=>r.unit===u))
   }));
   const change = (current: number, old: number) => old ? ((current-old)/old)*100 : null;
   const dayChange = change(achieved, prevAchieved);
