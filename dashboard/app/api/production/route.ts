@@ -23,7 +23,8 @@ function asList(payload: unknown, keys: string[]): JsonObject[] {
 function qty(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
   const parsed = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
-  return Number.isFinite(parsed) ? parsed : 0;
+  if (!Number.isFinite(parsed)) throw new Error("ERP returned a non-numeric quantity value.");
+  return parsed;
 }
 
 function dhakaDate(): string {
@@ -32,8 +33,13 @@ function dhakaDate(): string {
 
 function validDate(value: string | null): string {
   const chosen = value || dhakaDate();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(chosen) || Number.isNaN(Date.parse(chosen + "T00:00:00Z"))) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(chosen)) {
     throw new Error("Invalid date. Use YYYY-MM-DD.");
+  }
+  const [year, month, day] = chosen.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day));
+  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
+    throw new Error("Invalid calendar date. Use a real date in YYYY-MM-DD format.");
   }
   return chosen;
 }
