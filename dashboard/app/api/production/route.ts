@@ -96,10 +96,19 @@ export async function GET(request: NextRequest) {
           otwh,
           achieved,
           hourlyTotal: hourly.reduce((sum, row) => sum + row.qty, 0),
-          // Target/input/output/APM are intentionally not guessed. They will be mapped after ERP field inspection.
-          target: null,
-          input: null,
-          output: null,
+          // These fields were found in the live ERP response and are mapped by their ERP field names.
+          dailyTarget: item.DAY_TARGET === null || item.DAY_TARGET === undefined || item.DAY_TARGET === "" ? null : qty(item.DAY_TARGET),
+          hourlyTarget: item.HRLY_TARGET === null || item.HRLY_TARGET === undefined || item.HRLY_TARGET === "" ? null : qty(item.HRLY_TARGET),
+          targetGwh: item.TARGET_QTY_GWH === null || item.TARGET_QTY_GWH === undefined || item.TARGET_QTY_GWH === "" ? null : qty(item.TARGET_QTY_GWH),
+          targetOtwh: item.TARGET_QTY_OTWH === null || item.TARGET_QTY_OTWH === undefined || item.TARGET_QTY_OTWH === "" ? null : qty(item.TARGET_QTY_OTWH),
+          inputQty: item.INPUT_QTY === null || item.INPUT_QTY === undefined || item.INPUT_QTY === "" ? null : qty(item.INPUT_QTY),
+          outputQty: item.OUTPUT_QTY === null || item.OUTPUT_QTY === undefined || item.OUTPUT_QTY === "" ? null : qty(item.OUTPUT_QTY),
+          ttlProdQty: item.TTL_PROD_QTY === null || item.TTL_PROD_QTY === undefined || item.TTL_PROD_QTY === "" ? null : qty(item.TTL_PROD_QTY),
+          currentOperators: item.CUR_OPERATOR === null || item.CUR_OPERATOR === undefined || item.CUR_OPERATOR === "" ? null : qty(item.CUR_OPERATOR),
+          currentHelpers: item.CUR_HELPER === null || item.CUR_HELPER === undefined || item.CUR_HELPER === "" ? null : qty(item.CUR_HELPER),
+          usedOperators: item.USED_OP === null || item.USED_OP === undefined || item.USED_OP === "" ? null : qty(item.USED_OP),
+          usedHelpers: item.USED_HLP === null || item.USED_HLP === undefined || item.USED_HLP === "" ? null : qty(item.USED_HLP),
+          efficiency: item.TARGET_EFF === null || item.TARGET_EFF === undefined || item.TARGET_EFF === "" ? null : qty(item.TARGET_EFF),
           apm: null,
         });
       }
@@ -116,10 +125,11 @@ export async function GET(request: NextRequest) {
       mappingStatus: {
         achieved: "mapped",
         hourly: "mapped",
-        target: "pending_erp_field_verification",
-        input: "pending_erp_field_verification",
-        output: "pending_erp_field_verification",
-        apm: "pending_erp_field_verification",
+        dailyTarget: "mapped_from_DAY_TARGET_pending_aggregation_validation",
+        hourlyTarget: "mapped_from_HRLY_TARGET_pending_aggregation_validation",
+        input: "mapped_from_INPUT_QTY",
+        output: "mapped_from_OUTPUT_QTY",
+        apm: "no_apm_field_in_current_board_response",
       },
     }, { headers: { "Cache-Control": "no-store, max-age=0" } });
   } catch (error) {
