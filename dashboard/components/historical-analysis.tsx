@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import { Download } from "lucide-react";
 
-type Row = { achieved?: number; dailyTarget?: number | null };
+type Row = { unit?: string; line?: string; job?: string; buyer?: string; style?: string; achieved?: number; dailyTarget?: number | null; gwh?: number; otwh?: number; inputQty?: number | null; outputQty?: number | null };
 type Day = { date: string; records: Row[]; status: "loaded" | "empty" | "error" };
 
 const shiftDate = (value: string, days: number) => {
@@ -68,12 +68,14 @@ export default function HistoricalAnalysis() {
   }, [days]);
 
   const exportHistoryCsv = () => {
-    const rows: unknown[][] = [["Date", "ERP Status", "Job Records", "Achieved", "Daily Target"]];
+    const rows: unknown[][] = [["Date", "ERP Status", "Unit", "Line", "Job", "Buyer", "Style", "Achieved", "Daily Target", "GWH", "OTWH", "Input", "Output"]];
     days.forEach(day => {
-      const achieved = day.records.reduce((sum, row) => sum + (Number(row.achieved) || 0), 0);
-      const targetKnown = day.status === "loaded" && day.records.length > 0 && day.records.every(row => typeof row.dailyTarget === "number");
-      const target = targetKnown ? day.records.reduce((sum, row) => sum + (row.dailyTarget || 0), 0) : "";
-      rows.push([day.date, day.status === "loaded" ? "Records returned" : day.status === "empty" ? "No ERP records returned" : "Fetch failed", day.records.length, day.status === "loaded" ? achieved : "", target]);
+      const status = day.status === "loaded" ? "Records returned" : day.status === "empty" ? "No ERP records returned" : "Fetch failed";
+      if (day.records.length) {
+        day.records.forEach(row => rows.push([day.date, status, row.unit ?? "", row.line ?? "", row.job ?? "", row.buyer ?? "", row.style ?? "", row.achieved ?? "", row.dailyTarget ?? "", row.gwh ?? "", row.otwh ?? "", row.inputQty ?? "", row.outputQty ?? ""]));
+      } else {
+        rows.push([day.date, status, "", "", "", "", "", "", "", "", "", "", ""]);
+      }
     });
     const csv = "\uFEFF" + rows.map(row => row.map(value => {
       let cell = String(value ?? "");
