@@ -6,13 +6,13 @@ import {
   Download, Factory, FileBarChart2, RefreshCw, Target,
   TrendingUp, Users, AlertCircle
 } from "lucide-react";
-import { Bar } from "react-chartjs-2";
+import { Bar, Line } from "react-chartjs-2";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
-  LineElement, Tooltip, Legend
+  LineElement, Tooltip, Legend, Filler
 } from "chart.js";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend, Filler);
 
 type Hour = { hour: string | number | null; qty: number };
 type RecordRow = {
@@ -54,6 +54,7 @@ export default function ProductionDashboard() {
   const [data, setData] = useState<ApiData | null>(null);
   const [previous, setPrevious] = useState<ApiData | null>(null);
   const [lastWeek, setLastWeek] = useState<ApiData | null>(null);
+  const [weekHistory, setWeekHistory] = useState<ApiData[]>([]);
   const [unit, setUnit] = useState("All Units");
   const [line, setLine] = useState("All Lines");
   const [buyer, setBuyer] = useState("All Buyers");
@@ -70,10 +71,11 @@ export default function ProductionDashboard() {
     if (!date) return;
     setLoading(true); setError("");
     try {
-      const [todayData, prevData, weekData] = await Promise.all([
-        loadDay(date), loadDay(shiftDate(date, -1)), loadDay(shiftDate(date, -7))
+      const [todayData, prevData, weekData, historyData] = await Promise.all([
+        loadDay(date), loadDay(shiftDate(date, -1)), loadDay(shiftDate(date, -7)),
+        Promise.all(Array.from({ length: 7 }, (_, index) => loadDay(shiftDate(date, index - 6))))
       ]);
-      setData(todayData); setPrevious(prevData); setLastWeek(weekData);
+      setData(todayData); setPrevious(prevData); setLastWeek(weekData); setWeekHistory(historyData);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load ERP data.");
       setData(null);
@@ -124,6 +126,10 @@ export default function ProductionDashboard() {
   const change = (current: number, old: number) => old ? ((current-old)/old)*100 : null;
   const dayChange = change(achieved, prevAchieved);
   const weekChange = change(achieved, weekAchieved);
+  const weeklyTrend = weekHistory.map((day) => ({
+    date: day.date,
+    achieved: sum(applyFilters(day.records || [])),
+  }));
   const targetKnown = records.every(r => typeof r.target === "number");
   const target = targetKnown ? records.reduce((n,r)=>n+(r.target || 0),0) : null;
 
@@ -191,6 +197,11 @@ export default function ProductionDashboard() {
           <div style={{padding:"0 18px 18px",fontSize:10,color:"#8995a6"}}>Comparison currently uses achieved quantity. Historical target comparison will be enabled after target fields are verified.</div>
         </section>
       </div>
+
+      <section className="panel" style={{marginBottom:16}}>
+        <div className="panel-head"><div><div className="panel-title">7-Day Production Trend</div><div className="panel-subtitle">Daily achieved quantity · same unit, line, buyer and job/style filters</div></div><span className="status-tag">LAST 7 DAYS</span></div>
+        <div className="chart-wrap">{weekHistory.length === 7 ? <Line data={{labels:weeklyTrend.map(x=>x.date.slice(5)),datasets:[{label:"Daily Achieved",data:weeklyTrend.map(x=>x.achieved),borderColor:"#477ed2",backgroundColor:"rgba(71,126,210,.12)",fill:true,tension:.3,pointRadius:3,pointHoverRadius:5}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">Loading seven-day production history…</div>}</div>
+      </section>
 
       <section className="panel" style={{marginBottom:16}}>
         <div className="panel-head"><div><div className="panel-title">Unit Performance</div><div className="panel-subtitle">Achieved production by unit · selected date</div></div><span className="status-tag">{unitTotals.length} UNITS</span></div>
