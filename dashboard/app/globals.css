@@ -31,6 +31,12 @@ button { cursor: pointer; }
 .filter-field input:focus,.filter-field select:focus { border-color:#5d9ce9;box-shadow:0 0 0 3px #eaf3ff; }
 .refresh-btn { height:38px;border:0;border-radius:9px;background:#172e4d;color:white;padding:0 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px; }
 .kpi-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:18px; }
+.company-overview { margin-bottom:18px; }
+.overview-grid { display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;padding:10px 16px 16px; }
+.overview-grid .kpi { min-width:0; }
+.ranking-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+@media(max-width:1100px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ranking-grid{grid-template-columns:1fr}}
+@media(max-width:720px){.overview-grid{grid-template-columns:repeat(2,minmax(0,1fr));padding:8px}.overview-grid .kpi-value{font-size:19px}}
 .kpi { padding:17px 18px;position:relative;overflow:hidden; }
 .kpi-top { display:flex;justify-content:space-between;align-items:center;color:#788599;font-size:11px;font-weight:650; }
 .kpi-icon { width:31px;height:31px;border-radius:9px;display:grid;place-items:center;background:#eef4fc;color:#3979c8; }
