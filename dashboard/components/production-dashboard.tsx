@@ -203,11 +203,12 @@ export default function ProductionDashboard() {
       </section>
 
       {error && <div className="notice error-notice"><AlertCircle size={16}/><span><strong>ERP connection issue:</strong> {error}</span></div>}
+      {!loading && !error && data && data.records.length === 0 && <div className="notice"><AlertCircle size={16}/><span><strong>No production data:</strong> ERP returned no production records for {date}. This may be a holiday or a non-production day; zero production is not assumed.</span></div>}
       <div className="notice"><AlertCircle size={16}/><span><strong>Data source:</strong> Daily target, hourly target, input, output and achieved production are mapped from ERP fields. APM assignment is not included in the current Production Board response and remains pending a separate verified source.</span></div>
 
       <div className="kpi-grid">
         <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note="ERP DAY_TARGET · filtered records" icon={Target} tone="violet"/>
-        <MetricCard label="Total Achieved" value={loading ? "…" : fmt(achieved)} note={`${records.length} job records in current filter`} icon={CheckCircle2} tone="teal"/>
+        <MetricCard label="Total Achieved" value={loading ? "…" : records.length ? fmt(achieved) : "—"} note={records.length ? `${records.length} job records in current filter` : "No ERP production records"} icon={CheckCircle2} tone="teal"/>
         <MetricCard label="Remaining Production" value={remaining === null ? "—" : remaining >= 0 ? fmt(remaining) : `Ahead ${fmt(Math.abs(remaining))}`} note={remaining === null ? "Target unavailable" : remaining >= 0 ? "Quantity remaining to target" : "Production above target"} icon={Clock3} tone="amber"/>
         <MetricCard label="Achievement Rate" value={achievementRate === null ? "—" : `${achievementRate.toFixed(1)}%`} note="Achieved ÷ Daily Target" icon={TrendingUp}/>
         <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="Combined ERP HRLY_TARGET" icon={Activity}/>
