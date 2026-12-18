@@ -135,8 +135,22 @@ export default function ProductionDashboard() {
     const key = h.hour === null ? "—" : `H${h.hour}`;
     hourlyMap.set(key, (hourlyMap.get(key) || 0) + h.qty);
   }));
-  const hourlyLabels = [...hourlyMap.keys()];
-  const hourlyValues = [...hourlyMap.values()];
+  const hourlyPerformance = [...hourlyMap.entries()]
+    .map(([hour, actual]) => ({ hour, actual, hourNumber: hour === "—" ? Number.POSITIVE_INFINITY : Number(hour.replace(/^H/i, "")) }))
+    .sort((a,b) => a.hourNumber - b.hourNumber);
+  const hourlyLabels = hourlyPerformance.map(row => row.hour);
+  const hourlyValues = hourlyPerformance.map(row => row.actual);
+  const hourlyActualTotal = hourlyPerformance.reduce((total,row) => total + row.actual, 0);
+  const hourlyAverage = hourlyPerformance.length ? hourlyActualTotal / hourlyPerformance.length : null;
+  let hourlyCumulative = 0;
+  const hourlyDetails = hourlyPerformance.map(row => {
+    hourlyCumulative += row.actual;
+    return { ...row, cumulative: hourlyCumulative, share: hourlyActualTotal > 0 ? row.actual / hourlyActualTotal * 100 : null,
+      belowAverage: hourlyAverage !== null && row.actual < hourlyAverage };
+  });
+  const peakHour = [...hourlyPerformance].sort((a,b)=>b.actual-a.actual)[0] || null;
+  const lowestHour = [...hourlyPerformance].sort((a,b)=>a.actual-b.actual)[0] || null;
+  const belowAverageHours = hourlyDetails.filter(row=>row.belowAverage).length;
   const unitTotals = [...new Set(records.map(r=>r.unit))].sort().map(u => {
     const rows = records.filter(r=>r.unit===u);
     return { unit:u, achieved:sum(rows), target:targetFor(rows) };
@@ -212,7 +226,7 @@ export default function ProductionDashboard() {
     <main className="main-area">
       <header className="topbar">
         <div><div className="eyebrow">AMANTEX / OPERATIONS</div><h1 className="page-title">Production Overview</h1></div>
-        <div className="live-pill"><span className="live-dot"/>{loading ? "SYNCING ERP" : "AUTO REFRESH · 5 MIN"}</div>
+        <div className="header-status"><div className="live-pill"><span className="live-dot"/>{loading ? "SYNCING ERP" : "AUTO REFRESH · 5 MIN"}</div><div className="last-sync">{data?.fetchedAt ? "Last sync " + new Date(data.fetchedAt).toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"}) + " · Dhaka" : "Waiting for first ERP sync"}</div></div>
       </header>
 
       <section className="panel filters">
@@ -250,8 +264,8 @@ export default function ProductionDashboard() {
 
       <div className="content-grid">
         <section className="panel">
-          <div className="panel-head"><div><div className="panel-title">Hourly Production Trend</div><div className="panel-subtitle">Actual output by production hour · selected filters · Hourly Target: ${hourlyTarget === null ? "—" : fmt(hourlyTarget)}</div></div><span className="status-tag">LIVE ERP SNAPSHOT</span></div>
-          <div className="chart-wrap">{loading ? <div className="empty-chart">Loading hourly production…</div> : hourlyLabels.length ? <Bar data={{labels:hourlyLabels,datasets:[{label:"Actual Production",data:hourlyValues,backgroundColor:"#2a9d8f",borderRadius:5,maxBarThickness:30}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">No hourly production records for this date and filter.</div>}</div>
+          <div className="panel-head"><div><div className="panel-title">Hourly Production Trend</div><div className="panel-subtitle">Actual ERP output by hour · selected Unit, Lines, Buyer and Job filters</div></div><span className="status-tag">ERP HOURLY DATA</span></div>
+          <div className="chart-wrap">{loading ? <div className="empty-chart">Loading hourly production…</div> : hourlyLabels.length ? <Bar data={{labels:hourlyLabels,datasets:[{label:"Actual Production",data:hourlyValues,backgroundColor:"#2a9d8f",borderRadius:5,maxBarThickness:30}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:(context)=>{const row=hourlyDetails[context.dataIndex];return row.share===null?"Share unavailable":`Share of recorded hourly output: ${row.share.toFixed(1)}%`;}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">No hourly production records returned by ERP for this date and filter.</div>}</div>
         </section>
         <section className="panel">
           <div className="panel-head"><div><div className="panel-title">Production Comparison</div><div className="panel-subtitle">Same filters · achieved and daily target</div></div><TrendingUp size={17} color="#8291a4"/></div>
@@ -263,6 +277,20 @@ export default function ProductionDashboard() {
           <div style={{padding:"0 18px 18px",fontSize:10,color:"#8995a6"}}>Values compare achieved quantity and daily target for the same selected filters.</div>
         </section>
       </div>
+
+      <section className="panel hourly-monitoring" style={{marginBottom:16}}>
+        <div className="panel-head"><div><div className="panel-title">Hourly Monitoring</div><div className="panel-subtitle">Hour-by-hour output, cumulative production and contribution · current filters</div></div><span className="status-tag">OBSERVED HOURS</span></div>
+        <div className="hourly-summary">
+          <div className="hourly-stat"><span>Recorded Hours</span><strong>{loading ? "…" : hourlyPerformance.length || "—"}</strong></div>
+          <div className="hourly-stat"><span>Peak Production</span><strong>{loading ? "…" : peakHour ? peakHour.hour + " · " + fmt(peakHour.actual) : "—"}</strong></div>
+          <div className="hourly-stat"><span>Lowest Recorded Hour</span><strong>{loading ? "…" : lowestHour ? lowestHour.hour + " · " + fmt(lowestHour.actual) : "—"}</strong></div>
+          <div className="hourly-stat"><span>Below Recorded-Hour Average</span><strong>{loading ? "…" : hourlyAverage === null ? "—" : belowAverageHours + " hours"}</strong></div>
+        </div>
+        <div className="table-wrap"><table><thead><tr><th>Hour</th><th>Actual Production</th><th>Cumulative Production</th><th>Share of Hourly Output</th><th>Vs. Recorded-Hour Average</th></tr></thead><tbody>
+          {loading ? <tr><td colSpan={5}>Loading hourly records…</td></tr> : hourlyDetails.length ? hourlyDetails.map(row=><tr key={row.hour}><td><strong>{row.hour}</strong></td><td>{fmt(row.actual)}</td><td>{fmt(row.cumulative)}</td><td>{row.share===null?"—":row.share.toFixed(1)+"%"}</td><td><span className="status-tag">{hourlyAverage===null?"—":row.belowAverage?"Below average":"At / above average"}</span></td></tr>) : <tr><td colSpan={5}>No hourly production data is available from ERP for this selection.</td></tr>}
+        </tbody></table></div>
+        <div className="hourly-note">Average compares only the hours returned by ERP; missing hours are not treated as zero. Hourly target comparison is withheld until the ERP HRLY_TARGET aggregation level is verified.</div>
+      </section>
 
       <section className="panel" style={{marginBottom:16}}>
         <div className="panel-head"><div><div className="panel-title">7-Day Production Trend</div><div className="panel-subtitle">Daily Target vs Achieved · same unit, line, buyer and job/style filters</div></div><span className="status-tag">LAST 7 DAYS</span></div>
