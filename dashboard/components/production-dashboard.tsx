@@ -116,6 +116,14 @@ export default function ProductionDashboard() {
   const weekAchieved = sum(lastWeekRecords);
   const targetFor = (rows: RecordRow[]) => rows.length && rows.every(r => typeof r.dailyTarget === "number")
     ? rows.reduce((n,r)=>n+(r.dailyTarget || 0),0) : null;
+  // Company Overview intentionally ignores interactive filters.
+  const companyRecords = data?.records || [];
+  const companyAchieved = sum(companyRecords);
+  const companyTarget = targetFor(companyRecords);
+  const companyRemaining = companyTarget === null ? null : companyTarget - companyAchieved;
+  const companyAchievementRate = companyTarget && companyTarget > 0 ? companyAchieved / companyTarget * 100 : null;
+  const companyInput = companyRecords.some(r => r.inputQty !== null) ? companyRecords.reduce((n,r)=>n+(r.inputQty||0),0) : null;
+  const companyOutput = companyRecords.some(r => r.outputQty !== null) ? companyRecords.reduce((n,r)=>n+(r.outputQty||0),0) : null;
   const previousTarget = targetFor(previousRecords);
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
@@ -139,9 +147,23 @@ export default function ProductionDashboard() {
     if (!lineGroups.has(key)) lineGroups.set(key, []);
     lineGroups.get(key)!.push(r);
   });
-  const lineTotals = [...lineGroups.entries()].map(([label, rows]) => ({
-    label, achieved:sum(rows), target:targetFor(rows),
-  })).sort((a,b)=>b.achieved-a.achieved).slice(0,15);
+  const linePerformance = [...lineGroups.entries()].map(([label, rows]) => {
+    const lineAchieved = sum(rows);
+    const lineTarget = targetFor(rows);
+    return { label, achieved: lineAchieved, target: lineTarget, rate: lineTarget !== null && lineTarget > 0 ? lineAchieved / lineTarget * 100 : null };
+  });
+  const topLineTotals = [...linePerformance].sort((a,b) => {
+    if (a.rate !== null && b.rate !== null) return b.rate-a.rate;
+    if (a.rate !== null) return -1;
+    if (b.rate !== null) return 1;
+    return b.achieved-a.achieved;
+  }).slice(0,15);
+  const bottomLineTotals = [...linePerformance].sort((a,b) => {
+    if (a.rate !== null && b.rate !== null) return a.rate-b.rate;
+    if (a.rate !== null) return 1;
+    if (b.rate !== null) return -1;
+    return a.achieved-b.achieved;
+  }).slice(0,15);
   const change = (current: number, old: number) => old ? ((current-old)/old)*100 : null;
   const dayChange = change(achieved, prevAchieved);
   const weekChange = change(achieved, weekAchieved);
@@ -205,6 +227,17 @@ export default function ProductionDashboard() {
       {!loading && !error && data && data.records.length === 0 && <div className="notice"><AlertCircle size={16}/><span><strong>No production data:</strong> ERP returned no production records for {date}. This may be a holiday or a non-production day; zero production is not assumed.</span></div>}
       <div className="notice"><AlertCircle size={16}/><span><strong>Responsibility view:</strong> Select a Unit to review unit-wide performance, or choose multiple production lines to see their combined results. Line responsibility is selected manually; no APM or Line Chief assignment is assumed from ERP.</span></div>
 
+      <section className="panel company-overview">
+        <div className="panel-head"><div><div className="panel-title">Company Overview</div><div className="panel-subtitle">All Units · selected production date · independent of personal filters</div></div><span className="status-tag">COMPANY-WIDE</span></div>
+        <div className="overview-grid">
+          <MetricCard label="Company Target" value={companyTarget === null ? "—" : fmt(companyTarget)} note="ERP DAY_TARGET · all returned records" icon={Target} tone="violet"/>
+          <MetricCard label="Company Achieved" value={loading ? "…" : companyRecords.length ? fmt(companyAchieved) : "—"} note={companyRecords.length + " ERP job records"} icon={CheckCircle2} tone="teal"/>
+          <MetricCard label="Remaining" value={companyRemaining === null ? "—" : companyRemaining >= 0 ? fmt(companyRemaining) : "Ahead " + fmt(Math.abs(companyRemaining))} note="Company target less achieved" icon={Clock3} tone="amber"/>
+          <MetricCard label="Achievement Rate" value={companyAchievementRate === null ? "—" : companyAchievementRate.toFixed(1) + "%"} note="Company achieved ÷ target" icon={TrendingUp}/>
+          <MetricCard label="Input / Output" value={companyInput === null || companyOutput === null ? "—" : fmt(companyInput) + " / " + fmt(companyOutput)} note="ERP INPUT_QTY / OUTPUT_QTY" icon={Boxes}/>
+        </div>
+      </section>
+
       <div className="kpi-grid">
         <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note="ERP DAY_TARGET · filtered records" icon={Target} tone="violet"/>
         <MetricCard label="Total Achieved" value={loading ? "…" : records.length ? fmt(achieved) : "—"} note={records.length ? `${records.length} job records in current filter` : "No ERP production records"} icon={CheckCircle2} tone="teal"/>
@@ -241,10 +274,16 @@ export default function ProductionDashboard() {
         <div className="chart-wrap">{unitTotals.length ? <Bar data={{labels:unitTotals.map(x=>x.unit),datasets:[{label:"Achieved",data:unitTotals.map(x=>x.achieved),backgroundColor:"#477ed2",borderRadius:5,maxBarThickness:48},{label:"Daily Target",data:unitTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:5,maxBarThickness:48}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4"}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4"}}}}}/> : <div className="empty-chart">Unit production data will appear here.</div>}</div>
       </section>
 
-      <section className="panel" style={{marginBottom:16}}>
-        <div className="panel-head"><div><div className="panel-title">Line Performance Ranking</div><div className="panel-subtitle">Top 15 selected lines by achieved quantity · daily target vs achieved</div></div><span className="status-tag">TOP 15 LINES</span></div>
-        <div className="chart-wrap" style={{height:340}}>{lineTotals.length ? <Bar data={{labels:lineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:lineTotals.map(x=>x.achieved),backgroundColor:"#2a9d8f",borderRadius:4},{label:"Daily Target",data:lineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">Line performance will appear here.</div>}</div>
-      </section>
+      <div className="content-grid ranking-grid">
+        <section className="panel">
+          <div className="panel-head"><div><div className="panel-title">Top 15 Line Performance</div><div className="panel-subtitle">Highest achievement rate first; achieved quantity used when target is unavailable</div></div><span className="status-tag">TOP 15</span></div>
+          <div className="chart-wrap" style={{height:340}}>{topLineTotals.length ? <Bar data={{labels:topLineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:topLineTotals.map(x=>x.achieved),backgroundColor:"#2a9d8f",borderRadius:4},{label:"Daily Target",data:topLineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}},tooltip:{callbacks:{afterLabel:(context)=>{const row=topLineTotals[context.dataIndex];return row.rate===null?"Achievement rate unavailable":"Achievement rate: "+row.rate.toFixed(1)+"%";}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">No line performance data available.</div>}</div>
+        </section>
+        <section className="panel">
+          <div className="panel-head"><div><div className="panel-title">Bottom 15 Line Performance</div><div className="panel-subtitle">Lowest achievement rate first; achieved quantity used when target is unavailable</div></div><span className="status-tag">BOTTOM 15</span></div>
+          <div className="chart-wrap" style={{height:340}}>{bottomLineTotals.length ? <Bar data={{labels:bottomLineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:bottomLineTotals.map(x=>x.achieved),backgroundColor:"#d58a57",borderRadius:4},{label:"Daily Target",data:bottomLineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}},tooltip:{callbacks:{afterLabel:(context)=>{const row=bottomLineTotals[context.dataIndex];return row.rate===null?"Achievement rate unavailable":"Achievement rate: "+row.rate.toFixed(1)+"%";}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">No line performance data available.</div>}</div>
+        </section>
+      </div>
 
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><button onClick={exportCsv} className="refresh-btn" style={{height:32}}><Download size={13}/> Export CSV</button></div>
