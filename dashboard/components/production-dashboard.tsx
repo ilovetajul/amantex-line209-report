@@ -217,11 +217,11 @@ export default function ProductionDashboard() {
 
       <div className="content-grid">
         <section className="panel">
-          <div className="panel-head"><div><div className="panel-title">Hourly Production Trend</div><div className="panel-subtitle">Actual output by production hour · selected filters</div></div><span className="status-tag">LIVE ERP SNAPSHOT</span></div>
+          <div className="panel-head"><div><div className="panel-title">Hourly Production Trend</div><div className="panel-subtitle">Actual output by production hour · selected filters · Hourly Target: ${hourlyTarget === null ? "—" : fmt(hourlyTarget)}</div></div><span className="status-tag">LIVE ERP SNAPSHOT</span></div>
           <div className="chart-wrap">{loading ? <div className="empty-chart">Loading hourly production…</div> : hourlyLabels.length ? <Bar data={{labels:hourlyLabels,datasets:[{label:"Actual Production",data:hourlyValues,backgroundColor:"#2a9d8f",borderRadius:5,maxBarThickness:30}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">No hourly production records for this date and filter.</div>}</div>
         </section>
         <section className="panel">
-          <div className="panel-head"><div><div className="panel-title">Production Comparison</div><div className="panel-subtitle">Same filters · achieved quantity</div></div><TrendingUp size={17} color="#8291a4"/></div>
+          <div className="panel-head"><div><div className="panel-title">Production Comparison</div><div className="panel-subtitle">Same filters · achieved and daily target</div></div><TrendingUp size={17} color="#8291a4"/></div>
           <div className="comparison-grid">
             <div className="compare-tile"><div className="compare-label">SELECTED DATE</div><div className="compare-value">{loading?"…":fmt(achieved)}</div><div className="compare-caption">Target: {target===null?"—":fmt(target)} · {date || "—"}</div></div>
             <div className="compare-tile"><div className="compare-label">PREVIOUS DAY</div><div className="compare-value">{previous?fmt(prevAchieved):"—"}</div><div className="compare-caption">Target: {previousTarget===null?"—":fmt(previousTarget)} · {dayChange===null?"No baseline":`${dayChange>=0?"+":""}${dayChange.toFixed(1)}% achieved`}</div></div>
@@ -232,12 +232,12 @@ export default function ProductionDashboard() {
       </div>
 
       <section className="panel" style={{marginBottom:16}}>
-        <div className="panel-head"><div><div className="panel-title">7-Day Production Trend</div><div className="panel-subtitle">Daily achieved quantity · same unit, line, buyer and job/style filters</div></div><span className="status-tag">LAST 7 DAYS</span></div>
+        <div className="panel-head"><div><div className="panel-title">7-Day Production Trend</div><div className="panel-subtitle">Daily Target vs Achieved · same unit, line, buyer and job/style filters</div></div><span className="status-tag">LAST 7 DAYS</span></div>
         <div className="chart-wrap">{weekHistory.length === 7 ? <Line data={{labels:weeklyTrend.map(x=>x.date.slice(5)),datasets:[{label:"Achieved",data:weeklyTrend.map(x=>x.achieved),borderColor:"#477ed2",backgroundColor:"rgba(71,126,210,.10)",fill:true,tension:.3,pointRadius:3,pointHoverRadius:5},{label:"Daily Target",data:weeklyTrend.map(x=>x.target),borderColor:"#e49a3a",backgroundColor:"transparent",fill:false,tension:.3,pointRadius:3,pointHoverRadius:5}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">Loading seven-day production history…</div>}</div>
       </section>
 
       <section className="panel" style={{marginBottom:16}}>
-        <div className="panel-head"><div><div className="panel-title">Unit Performance</div><div className="panel-subtitle">Achieved production by unit · selected date</div></div><span className="status-tag">{unitTotals.length} UNITS</span></div>
+        <div className="panel-head"><div><div className="panel-title">Unit Performance</div><div className="panel-subtitle">Daily Target vs Achieved · selected filters</div></div><span className="status-tag">{unitTotals.length} UNITS</span></div>
         <div className="chart-wrap">{unitTotals.length ? <Bar data={{labels:unitTotals.map(x=>x.unit),datasets:[{label:"Achieved",data:unitTotals.map(x=>x.achieved),backgroundColor:"#477ed2",borderRadius:5,maxBarThickness:48},{label:"Daily Target",data:unitTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:5,maxBarThickness:48}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4"}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4"}}}}}/> : <div className="empty-chart">Unit production data will appear here.</div>}</div>
       </section>
 
