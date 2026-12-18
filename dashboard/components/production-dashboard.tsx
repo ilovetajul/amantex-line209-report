@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, BarChart3, Building2, CalendarDays, CheckCircle2, Clock3,
   Download, Factory, FileBarChart2, RefreshCw, Target,
-  TrendingUp, Users, AlertCircle, Boxes
+  TrendingUp, AlertCircle, Boxes
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
 import {
@@ -59,7 +59,7 @@ export default function ProductionDashboard() {
   const [lastWeek, setLastWeek] = useState<ApiData | null>(null);
   const [weekHistory, setWeekHistory] = useState<ApiData[]>([]);
   const [unit, setUnit] = useState("All Units");
-  const [line, setLine] = useState("All Lines");
+  const [selectedLineKeys, setSelectedLineKeys] = useState<string[]>([]);
   const [buyer, setBuyer] = useState("All Buyers");
   const [jobSearch, setJobSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -96,7 +96,7 @@ export default function ProductionDashboard() {
     const rows = data?.records || [];
     return rows.filter((r) =>
       (unit === "All Units" || r.unit === unit) &&
-      (line === "All Lines" || r.line === line) &&
+      (selectedLineKeys.length === 0 || selectedLineKeys.includes(r.unit + "::" + r.line)) &&
       (buyer === "All Buyers" || r.buyer === buyer) &&
       (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
     );
@@ -105,7 +105,7 @@ export default function ProductionDashboard() {
   const sum = (rows: RecordRow[]) => rows.reduce((total, row) => total + row.achieved, 0);
   const applyFilters = (rows: RecordRow[]) => rows.filter((r) =>
     (unit === "All Units" || r.unit === unit) &&
-    (line === "All Lines" || r.line === line) &&
+    (selectedLineKeys.length === 0 || selectedLineKeys.includes(r.unit + "::" + r.line)) &&
     (buyer === "All Buyers" || r.buyer === buyer) &&
     (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
   );
@@ -120,7 +120,7 @@ export default function ProductionDashboard() {
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
   const totalOtwh = records.reduce((n,r)=>n+r.otwh,0);
-  const lines = [...new Set((data?.records || []).filter(r => unit === "All Units" || r.unit === unit).map(r=>r.line))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
+  const lineOptions = [...new Map((data?.records || []).filter(r => unit === "All Units" || r.unit === unit).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
   const buyers = [...new Set((data?.records || []).map(r=>r.buyer).filter(Boolean))].sort();
   const hourlyMap = new Map<string, number>();
   records.forEach(r => r.hourly.forEach(h => {
@@ -183,7 +183,7 @@ export default function ProductionDashboard() {
         <div className="nav-item"><FileBarChart2 size={17}/> Reports & History</div>
         <div className="nav-label" style={{marginTop:22}}>INSIGHTS</div>
         <div className="nav-item"><TrendingUp size={17}/> Comparisons</div>
-        <div className="nav-item" style={{opacity:.55,cursor:"not-allowed"}} title="Available after the ERP APM field is verified"><Users size={17}/> APM Analysis · Pending</div>
+        <div className="nav-item"><Users size={17}/> Responsibility Filters</div>
       </nav>
       <div className="sidebar-footer">ERP CONNECTED DATA SOURCE<br/>All figures are read-only and sourced from Amantex ERP.</div>
     </aside>
@@ -195,8 +195,7 @@ export default function ProductionDashboard() {
 
       <section className="panel filters">
         <div className="filter-field"><label><CalendarDays size={11} style={{display:"inline",marginRight:4}}/>Production Date</label><input type="date" value={date} max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka"}).format(new Date())} onChange={e=>setDate(e.target.value)}/></div>
-        <div className="filter-field"><label>Unit</label><select value={unit} onChange={e=>{setUnit(e.target.value);setLine("All Lines")}}><option>All Units</option>{(data?.units || []).map(u=><option key={u}>{u}</option>)}</select></div>
-        <div className="filter-field"><label>Production Line</label><select value={line} onChange={e=>setLine(e.target.value)}><option>All Lines</option>{lines.map(l=><option key={l}>{l}</option>)}</select></div>
+        <div className="filter-field"><label>Unit</label><select value={unit} onChange={e=>{setUnit(e.target.value);setSelectedLineKeys([])}}><option>All Units</option>{(data?.units || []).map(u=><option key={u}>{u}</option>)}</select></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">No selection means all lines. Select specific lines to view combined performance.</div></div></details></div>
         <div className="filter-field"><label>Buyer</label><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option>All Buyers</option>{buyers.map(b=><option key={b}>{b}</option>)}</select></div>
         <div className="filter-field"><label>Job / Style Search</label><input value={jobSearch} onChange={e=>setJobSearch(e.target.value)} placeholder="Search job or style"/></div>
         <button className="refresh-btn" onClick={()=>void refresh()}><RefreshCw size={14}/> Refresh</button>
@@ -204,7 +203,7 @@ export default function ProductionDashboard() {
 
       {error && <div className="notice error-notice"><AlertCircle size={16}/><span><strong>ERP connection issue:</strong> {error}</span></div>}
       {!loading && !error && data && data.records.length === 0 && <div className="notice"><AlertCircle size={16}/><span><strong>No production data:</strong> ERP returned no production records for {date}. This may be a holiday or a non-production day; zero production is not assumed.</span></div>}
-      <div className="notice"><AlertCircle size={16}/><span><strong>Data source:</strong> Daily target, hourly target, input, output and achieved production are mapped from ERP fields. APM assignment is not included in the current Production Board response and remains pending a separate verified source.</span></div>
+      <div className="notice"><AlertCircle size={16}/><span><strong>Responsibility view:</strong> Select a Unit to review unit-wide performance, or choose multiple production lines to see their combined results. Line responsibility is selected manually; no APM or Line Chief assignment is assumed from ERP.</span></div>
 
       <div className="kpi-grid">
         <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note="ERP DAY_TARGET · filtered records" icon={Target} tone="violet"/>
@@ -243,7 +242,7 @@ export default function ProductionDashboard() {
       </section>
 
       <section className="panel" style={{marginBottom:16}}>
-        <div className="panel-head"><div><div className="panel-title">Line Performance Ranking</div><div className="panel-subtitle">Top 15 lines by achieved quantity · daily target vs achieved</div></div><span className="status-tag">TOP 15 LINES</span></div>
+        <div className="panel-head"><div><div className="panel-title">Line Performance Ranking</div><div className="panel-subtitle">Top 15 selected lines by achieved quantity · daily target vs achieved</div></div><span className="status-tag">TOP 15 LINES</span></div>
         <div className="chart-wrap" style={{height:340}}>{lineTotals.length ? <Bar data={{labels:lineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:lineTotals.map(x=>x.achieved),backgroundColor:"#2a9d8f",borderRadius:4},{label:"Daily Target",data:lineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">Line performance will appear here.</div>}</div>
       </section>
 
