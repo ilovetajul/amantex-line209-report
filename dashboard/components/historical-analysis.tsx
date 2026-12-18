@@ -77,9 +77,9 @@ export default function HistoricalAnalysis() {
     });
     const csv = "\uFEFF" + rows.map(row => row.map(value => {
       let cell = String(value ?? "");
-      if (/^[=+@\\-\\t\\r]/.test(cell)) cell = "'" + cell;
+      if (/^[=+@\- \t\r]/.test(cell)) cell = "'" + cell;
       return '"' + cell.replace(/"/g, '""') + '"';
-    }).join(",")).join("\\r\\n");
+    }).join(",")).join("\r\n");
     const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
     const anchor = document.createElement("a");
     anchor.href = url;
