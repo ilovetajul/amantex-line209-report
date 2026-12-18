@@ -7,6 +7,7 @@ import {
   TrendingUp, Users, AlertCircle, Boxes
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
+import ProductionAlerts from "@/components/production-alerts";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
   LineElement, Tooltip, Legend, Filler
@@ -240,6 +241,8 @@ export default function ProductionDashboard() {
       {error && <div className="notice error-notice"><AlertCircle size={16}/><span><strong>ERP connection issue:</strong> {error}</span></div>}
       {!loading && !error && data && data.records.length === 0 && <div className="notice"><AlertCircle size={16}/><span><strong>No production data:</strong> ERP returned no production records for {date}. This may be a holiday or a non-production day; zero production is not assumed.</span></div>}
       <div className="notice"><AlertCircle size={16}/><span><strong>Responsibility view:</strong> Select a Unit to review unit-wide performance, or choose multiple production lines to see their combined results. Line responsibility is selected manually; no APM or Line Chief assignment is assumed from ERP.</span></div>
+
+      <ProductionAlerts records={records} loading={loading} />
 
       <section className="panel company-overview">
         <div className="panel-head"><div><div className="panel-title">Company Overview</div><div className="panel-subtitle">All Units · selected production date · independent of personal filters</div></div><span className="status-tag">COMPANY-WIDE</span></div>
