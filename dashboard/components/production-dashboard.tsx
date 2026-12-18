@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, BarChart3, Building2, CalendarDays, CheckCircle2, Clock3,
   Download, Factory, FileBarChart2, RefreshCw, Target,
-  TrendingUp, Users, AlertCircle
+  TrendingUp, Users, AlertCircle, Boxes
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
 import {
@@ -223,7 +223,7 @@ export default function ProductionDashboard() {
 
       <section className="panel" style={{marginBottom:16}}>
         <div className="panel-head"><div><div className="panel-title">7-Day Production Trend</div><div className="panel-subtitle">Daily achieved quantity · same unit, line, buyer and job/style filters</div></div><span className="status-tag">LAST 7 DAYS</span></div>
-        <div className="chart-wrap">{weekHistory.length === 7 ? <Line data={{labels:weeklyTrend.map(x=>x.date.slice(5)),datasets:[{label:"Daily Achieved",data:weeklyTrend.map(x=>x.achieved),borderColor:"#477ed2",backgroundColor:"rgba(71,126,210,.12)",fill:true,tension:.3,pointRadius:3,pointHoverRadius:5}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">Loading seven-day production history…</div>}</div>
+        <div className="chart-wrap">{weekHistory.length === 7 ? <Line data={{labels:weeklyTrend.map(x=>x.date.slice(5)),datasets:[{label:"Achieved",data:weeklyTrend.map(x=>x.achieved),borderColor:"#477ed2",backgroundColor:"rgba(71,126,210,.10)",fill:true,tension:.3,pointRadius:3,pointHoverRadius:5},{label:"Daily Target",data:weeklyTrend.map(x=>x.target),borderColor:"#e49a3a",backgroundColor:"transparent",fill:false,tension:.3,pointRadius:3,pointHoverRadius:5}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">Loading seven-day production history…</div>}</div>
       </section>
 
       <section className="panel" style={{marginBottom:16}}>
@@ -234,7 +234,7 @@ export default function ProductionDashboard() {
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><button onClick={exportCsv} className="refresh-btn" style={{height:32}}><Download size={13}/> Export CSV</button></div>
         <div className="table-wrap"><table><thead><tr><th>Unit</th><th>Line</th><th>Job No.</th><th>Buyer</th><th>Style</th><th>Daily Target</th><th>Hourly Target</th><th>Achieved</th><th>Input</th><th>Output</th><th>GWH</th><th>OTWH</th><th>Hourly Check</th></tr></thead><tbody>
-          {loading ? <tr><td colSpan={13}>Loading production records…</td></tr> : records.length ? records.map((r,i)=><tr key={`${r.unit}-${r.line}-${r.job}-${i}`}><td><strong>{r.unit}</strong></td><td>{r.line}</td><td>{r.job}</td><td>{r.buyer || "—"}</td><td>{r.style || "—"}</td><td>{r.dailyTarget===null?"—":fmt(r.dailyTarget)}</td><td>{r.hourlyTarget===null?"—":fmt(r.hourlyTarget)}</td><td><strong>{fmt(r.achieved)}</strong></td><td>{r.inputQty===null?"—":fmt(r.inputQty)}</td><td>{r.outputQty===null?"—":fmt(r.outputQty)}</td><td>{fmt(r.gwh)}</td><td>{fmt(r.otwh)}</td><td><span className="status-tag">{Math.abs(r.hourlyTotal-r.achieved)<0.0001?"MATCH":"REVIEW"}</span></td></tr>) : <tr><td colSpan={9}>No production records found for the selected filters.</td></tr>}
+          {loading ? <tr><td colSpan={13}>Loading production records…</td></tr> : records.length ? records.map((r,i)=><tr key={`${r.unit}-${r.line}-${r.job}-${i}`}><td><strong>{r.unit}</strong></td><td>{r.line}</td><td>{r.job}</td><td>{r.buyer || "—"}</td><td>{r.style || "—"}</td><td>{r.dailyTarget===null?"—":fmt(r.dailyTarget)}</td><td>{r.hourlyTarget===null?"—":fmt(r.hourlyTarget)}</td><td><strong>{fmt(r.achieved)}</strong></td><td>{r.inputQty===null?"—":fmt(r.inputQty)}</td><td>{r.outputQty===null?"—":fmt(r.outputQty)}</td><td>{fmt(r.gwh)}</td><td>{fmt(r.otwh)}</td><td><span className="status-tag">{Math.abs(r.hourlyTotal-r.achieved)<0.0001?"MATCH":"REVIEW"}</span></td></tr>) : <tr><td colSpan={13}>No production records found for the selected filters.</td></tr>}
         </tbody></table></div>
         <div style={{padding:"12px 16px",borderTop:"1px solid #f0f2f6",fontSize:10,color:"#8995a6",display:"flex",justifyContent:"space-between",gap:8}}><span>{records.length} records · GWH {fmt(totalGwh)} · OTWH {fmt(totalOtwh)}</span><span>{data?.fetchedAt ? `Last fetched ${new Date(data.fetchedAt).toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"})} (Dhaka)` : "Waiting for ERP data"}</span></div>
       </section>
