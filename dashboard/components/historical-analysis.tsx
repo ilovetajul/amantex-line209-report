@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Download } from "lucide-react";
 
 type Row = { achieved?: number; dailyTarget?: number | null };
 type Day = { date: string; records: Row[]; status: "loaded" | "empty" | "error" };
@@ -66,6 +67,29 @@ export default function HistoricalAnalysis() {
     return { latest, previous, delta };
   }, [days]);
 
+  const exportHistoryCsv = () => {
+    const rows: unknown[][] = [["Date", "ERP Status", "Job Records", "Achieved", "Daily Target"]];
+    days.forEach(day => {
+      const achieved = day.records.reduce((sum, row) => sum + (Number(row.achieved) || 0), 0);
+      const targetKnown = day.status === "loaded" && day.records.length > 0 && day.records.every(row => typeof row.dailyTarget === "number");
+      const target = targetKnown ? day.records.reduce((sum, row) => sum + (row.dailyTarget || 0), 0) : "";
+      rows.push([day.date, day.status === "loaded" ? "Records returned" : day.status === "empty" ? "No ERP records returned" : "Fetch failed", day.records.length, day.status === "loaded" ? achieved : "", target]);
+    });
+    const csv = "\uFEFF" + rows.map(row => row.map(value => {
+      let cell = String(value ?? "");
+      if (/^[=+@\\-\\t\\r]/.test(cell)) cell = "'" + cell;
+      return '"' + cell.replace(/"/g, '""') + '"';
+    }).join(",")).join("\\r\\n");
+    const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `amantex-14-day-history-${date}.csv`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    anchor.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
+
   const max = Math.max(1, ...days.map((day) => day.status === "loaded" ? day.records.reduce((n, row) => n + (Number(row.achieved) || 0), 0) : 0));
 
   return <section style={{ margin: "22px auto", width: "min(1500px, calc(100% - 32px))", background: "#fff", border: "1px solid #e8edf3", borderRadius: 14, padding: 20, color: "#243247" }}>
@@ -74,6 +98,7 @@ export default function HistoricalAnalysis() {
       <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap" }}>
         <label style={{ fontSize: 12 }}>End date <input type="date" max={new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date())} value={date} onChange={(e) => setDate(e.target.value)} style={{ border: "1px solid #d9e0e9", borderRadius: 7, padding: "7px 9px", marginLeft: 6 }} /></label>
         <button type="button" disabled={loading} onClick={() => void loadHistory()} style={{ background: "#245b9e", color: "#fff", borderRadius: 7, padding: "9px 14px", fontSize: 12, fontWeight: 600, opacity: loading ? .65 : 1 }}>{loading ? "Loading ERP history…" : days.length ? "Refresh history" : "Load 14-day history"}</button>
+        <button type="button" disabled={loading || !days.length} onClick={exportHistoryCsv} style={{ background: "#edf3fa", color: "#29425f", border: "1px solid #d9e3ef", borderRadius: 7, padding: "9px 14px", fontSize: 12, fontWeight: 600, opacity: loading || !days.length ? .55 : 1 }}><Download size={13} style={{ display: "inline", marginRight: 5 }} />Export 14-day CSV</button>
       </div>
     </div>
     {error && <p role="alert" style={{ color: "#b42318", marginTop: 14, fontSize: 13 }}>{error}</p>}
