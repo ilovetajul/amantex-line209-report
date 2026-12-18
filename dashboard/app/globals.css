@@ -58,3 +58,18 @@ td strong { color:#1d2b42;font-weight:700; }
 .muted { color:#8995a6; }
 @media(max-width:1100px){.sidebar{width:215px}.main-area{padding:24px}.kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.content-grid{grid-template-columns:1fr}}
 @media(max-width:720px){.dashboard-shell{display:block!important}.sidebar{width:100%;padding:14px 16px;gap:12px}.sidebar nav{display:flex;overflow:auto;gap:4px}.nav-label,.sidebar-footer{display:none}.nav-item{white-space:nowrap;padding:9px 11px}.main-area{padding:20px 14px 30px}.topbar{align-items:flex-start}.page-title{font-size:22px}.kpi-grid{gap:9px}.kpi{padding:13px}.kpi-value{font-size:21px}.filters{gap:9px}.filter-field{flex:1;min-width:calc(50% - 9px)}.refresh-btn{width:100%;justify-content:center}.comparison-grid{grid-template-columns:1fr}}
+
+.line-filter { min-width: 190px; }
+.line-picker { position: relative; }
+.line-picker summary { height: 38px; display:flex; align-items:center; justify-content:space-between; border:1px solid #e1e7ef; border-radius:9px; background:#fff; color:#253148; padding:0 11px; font-size:12px; cursor:pointer; list-style:none; }
+.line-picker summary::-webkit-details-marker { display:none; }
+.line-picker summary:after { content:'▾'; color:#738095; margin-left:12px; }
+.line-picker[open] summary { border-color:#5d9ce9; box-shadow:0 0 0 3px #eaf3ff; }
+.line-picker-panel { position:absolute; z-index:30; top:44px; left:0; width:min(310px,82vw); background:#fff; border:1px solid #e1e7ef; border-radius:12px; box-shadow:0 12px 32px rgba(22,37,61,.16); padding:10px; }
+.line-picker-actions { display:flex; gap:8px; padding-bottom:8px; border-bottom:1px solid #edf0f5; }
+.line-picker-actions button { border:0; border-radius:7px; padding:7px 9px; background:#edf4fc; color:#315f94; font-size:11px; font-weight:700; }
+.line-picker-list { max-height:230px; overflow:auto; padding:6px 2px; display:grid; grid-template-columns:1fr 1fr; gap:2px 8px; }
+.line-option { display:flex!important; flex-direction:row!important; align-items:center; gap:7px!important; padding:6px 4px; color:#435066!important; font-size:11px!important; font-weight:550!important; letter-spacing:0!important; text-transform:none!important; cursor:pointer; }
+.line-option input { width:14px; height:14px; margin:0; accent-color:#268f83; }
+.line-picker-hint { border-top:1px solid #edf0f5; padding:8px 2px 1px; color:#8792a2; font-size:10px; line-height:1.4; }
+@media(max-width:720px){ .line-filter { min-width:100%; } .line-picker-panel { width:min(100%,calc(100vw - 48px)); } }
