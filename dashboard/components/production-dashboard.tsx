@@ -129,9 +129,19 @@ export default function ProductionDashboard() {
   }));
   const hourlyLabels = [...hourlyMap.keys()];
   const hourlyValues = [...hourlyMap.values()];
-  const unitTotals = [...new Set(records.map(r=>r.unit))].sort().map(u => ({
-    unit:u, achieved:sum(records.filter(r=>r.unit===u))
-  }));
+  const unitTotals = [...new Set(records.map(r=>r.unit))].sort().map(u => {
+    const rows = records.filter(r=>r.unit===u);
+    return { unit:u, achieved:sum(rows), target:targetFor(rows) };
+  });
+  const lineGroups = new Map<string, RecordRow[]>();
+  records.forEach(r => {
+    const key = `${r.unit} · ${r.line}`;
+    if (!lineGroups.has(key)) lineGroups.set(key, []);
+    lineGroups.get(key)!.push(r);
+  });
+  const lineTotals = [...lineGroups.entries()].map(([label, rows]) => ({
+    label, achieved:sum(rows), target:targetFor(rows),
+  })).sort((a,b)=>b.achieved-a.achieved).slice(0,15);
   const change = (current: number, old: number) => old ? ((current-old)/old)*100 : null;
   const dayChange = change(achieved, prevAchieved);
   const weekChange = change(achieved, weekAchieved);
@@ -228,7 +238,12 @@ export default function ProductionDashboard() {
 
       <section className="panel" style={{marginBottom:16}}>
         <div className="panel-head"><div><div className="panel-title">Unit Performance</div><div className="panel-subtitle">Achieved production by unit · selected date</div></div><span className="status-tag">{unitTotals.length} UNITS</span></div>
-        <div className="chart-wrap">{unitTotals.length ? <Bar data={{labels:unitTotals.map(x=>x.unit),datasets:[{label:"Achieved",data:unitTotals.map(x=>x.achieved),backgroundColor:"#477ed2",borderRadius:5,maxBarThickness:48}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4"}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4"}}}}}/> : <div className="empty-chart">Unit production data will appear here.</div>}</div>
+        <div className="chart-wrap">{unitTotals.length ? <Bar data={{labels:unitTotals.map(x=>x.unit),datasets:[{label:"Achieved",data:unitTotals.map(x=>x.achieved),backgroundColor:"#477ed2",borderRadius:5,maxBarThickness:48},{label:"Daily Target",data:unitTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:5,maxBarThickness:48}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4"}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4"}}}}}/> : <div className="empty-chart">Unit production data will appear here.</div>}</div>
+      </section>
+
+      <section className="panel" style={{marginBottom:16}}>
+        <div className="panel-head"><div><div className="panel-title">Line Performance Ranking</div><div className="panel-subtitle">Top 15 lines by achieved quantity · daily target vs achieved</div></div><span className="status-tag">TOP 15 LINES</span></div>
+        <div className="chart-wrap" style={{height:340}}>{lineTotals.length ? <Bar data={{labels:lineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:lineTotals.map(x=>x.achieved),backgroundColor:"#2a9d8f",borderRadius:4},{label:"Daily Target",data:lineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">Line performance will appear here.</div>}</div>
       </section>
 
       <section className="panel">
