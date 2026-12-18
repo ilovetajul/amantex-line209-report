@@ -3,11 +3,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, BarChart3, Building2, CalendarDays, CheckCircle2, Clock3,
-  Download, Factory, FileBarChart2, RefreshCw, Target,
+  Factory, FileBarChart2, RefreshCw, Target,
   TrendingUp, Users, AlertCircle, Boxes
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
 import ProductionAlerts from "@/components/production-alerts";
+import ReportExport from "@/components/report-export";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
   LineElement, Tooltip, Legend, Filler
@@ -130,6 +131,7 @@ export default function ProductionDashboard() {
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
   const totalOtwh = records.reduce((n,r)=>n+r.otwh,0);
   const lineOptions = [...new Map(weekHistory.flatMap(day => day.records || []).filter(r => unit === "All Units" || r.unit === unit).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
+  const selectedLineLabel = selectedLineKeys.length ? lineOptions.filter(option => selectedLineKeys.includes(option.key)).map(option => option.label).join(", ") : "All Lines";
   const buyers = [...new Set((data?.records || []).map(r=>r.buyer).filter(Boolean))].sort();
   const hourlyMap = new Map<string, number>();
   records.forEach(r => r.hourly.forEach(h => {
@@ -200,13 +202,6 @@ export default function ProductionDashboard() {
   const inputKnown = records.some(r=>r.inputQty !== null);
   const outputKnown = records.some(r=>r.outputQty !== null);
 
-  const exportCsv = () => {
-    const headers = ["Date","Unit","Line","Job","Buyer","Style","Achieved","GWH","OTWH"];
-    const rows = records.map(r=>[date,r.unit,r.line,r.job,r.buyer,r.style,r.achieved,r.gwh,r.otwh]);
-    const csv = [headers,...rows].map(row=>row.map(v=>`"${String(v ?? "").replace(/"/g,'""')}"`).join(",")).join("\n");
-    const url = URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
-    const a = document.createElement("a"); a.href=url; a.download=`amantex-production-${date}.csv`; a.click(); URL.revokeObjectURL(url);
-  };
 
   return <div className="dashboard-shell" style={{display:"flex",minHeight:"100vh"}}>
     <aside className="sidebar">
@@ -316,8 +311,10 @@ export default function ProductionDashboard() {
         </section>
       </div>
 
+      <ReportExport date={date} unit={unit} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} />
+
       <section className="panel">
-        <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><button onClick={exportCsv} className="refresh-btn" style={{height:32}}><Download size={13}/> Export CSV</button></div>
+        <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><span className="status-tag">{records.length} RECORDS</span></div>
         <div className="table-wrap"><table><thead><tr><th>Unit</th><th>Line</th><th>Job No.</th><th>Buyer</th><th>Style</th><th>Daily Target</th><th>Hourly Target</th><th>Achieved</th><th>Input</th><th>Output</th><th>GWH</th><th>OTWH</th><th>Hourly Check</th></tr></thead><tbody>
           {loading ? <tr><td colSpan={13}>Loading production records…</td></tr> : records.length ? records.map((r,i)=><tr key={`${r.unit}-${r.line}-${r.job}-${i}`}><td><strong>{r.unit}</strong></td><td>{r.line}</td><td>{r.job}</td><td>{r.buyer || "—"}</td><td>{r.style || "—"}</td><td>{r.dailyTarget===null?"—":fmt(r.dailyTarget)}</td><td>{r.hourlyTarget===null?"—":fmt(r.hourlyTarget)}</td><td><strong>{fmt(r.achieved)}</strong></td><td>{r.inputQty===null?"—":fmt(r.inputQty)}</td><td>{r.outputQty===null?"—":fmt(r.outputQty)}</td><td>{fmt(r.gwh)}</td><td>{fmt(r.otwh)}</td><td><span className="status-tag">{Math.abs(r.hourlyTotal-r.achieved)<0.0001?"MATCH":"REVIEW"}</span></td></tr>) : <tr><td colSpan={13}>No production records found for the selected filters.</td></tr>}
         </tbody></table></div>
