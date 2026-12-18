@@ -18,7 +18,10 @@ type Hour = { hour: string | number | null; qty: number };
 type RecordRow = {
   unit: string; line: string; job: string; buyer: string; style: string; order: string;
   hourly: Hour[]; gwh: number; otwh: number; achieved: number; hourlyTotal: number;
-  target: number | null; input: number | null; output: number | null; apm: string | null;
+  dailyTarget: number | null; hourlyTarget: number | null; targetGwh: number | null; targetOtwh: number | null;
+  inputQty: number | null; outputQty: number | null; ttlProdQty: number | null;
+  currentOperators: number | null; currentHelpers: number | null; usedOperators: number | null; usedHelpers: number | null;
+  efficiency: number | null; apm: string | null;
 };
 type ApiData = {
   ok: boolean; date: string; fetchedAt: string; units: string[];
@@ -107,8 +110,14 @@ export default function ProductionDashboard() {
     (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
   );
   const achieved = sum(records);
-  const prevAchieved = sum(applyFilters(previous?.records || []));
-  const weekAchieved = sum(applyFilters(lastWeek?.records || []));
+  const previousRecords = applyFilters(previous?.records || []);
+  const lastWeekRecords = applyFilters(lastWeek?.records || []);
+  const prevAchieved = sum(previousRecords);
+  const weekAchieved = sum(lastWeekRecords);
+  const targetFor = (rows: RecordRow[]) => rows.length && rows.every(r => typeof r.dailyTarget === "number")
+    ? rows.reduce((n,r)=>n+(r.dailyTarget || 0),0) : null;
+  const previousTarget = targetFor(previousRecords);
+  const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
   const totalOtwh = records.reduce((n,r)=>n+r.otwh,0);
   const lines = [...new Set((data?.records || []).filter(r => unit === "All Units" || r.unit === unit).map(r=>r.line))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
@@ -126,12 +135,23 @@ export default function ProductionDashboard() {
   const change = (current: number, old: number) => old ? ((current-old)/old)*100 : null;
   const dayChange = change(achieved, prevAchieved);
   const weekChange = change(achieved, weekAchieved);
-  const weeklyTrend = weekHistory.map((day) => ({
-    date: day.date,
-    achieved: sum(applyFilters(day.records || [])),
-  }));
-  const targetKnown = records.every(r => typeof r.target === "number");
-  const target = targetKnown ? records.reduce((n,r)=>n+(r.target || 0),0) : null;
+  const weeklyTrend = weekHistory.map((day) => {
+    const rows = applyFilters(day.records || []);
+    return {
+      date: day.date,
+      achieved: sum(rows),
+      target: targetFor(rows),
+    };
+  });
+  const target = targetFor(records);
+  const remaining = target === null ? null : target - achieved;
+  const achievementRate = target && target > 0 ? achieved / target * 100 : null;
+  const hourlyTarget = records.length && records.every(r => typeof r.hourlyTarget === "number")
+    ? records.reduce((n,r)=>n+(r.hourlyTarget || 0),0) : null;
+  const inputTotal = records.reduce((n,r)=>n+(r.inputQty || 0),0);
+  const outputTotal = records.reduce((n,r)=>n+(r.outputQty || 0),0);
+  const inputKnown = records.some(r=>r.inputQty !== null);
+  const outputKnown = records.some(r=>r.outputQty !== null);
 
   const exportCsv = () => {
     const headers = ["Date","Unit","Line","Job","Buyer","Style","Achieved","GWH","OTWH"];
@@ -173,13 +193,16 @@ export default function ProductionDashboard() {
       </section>
 
       {error && <div className="notice error-notice"><AlertCircle size={16}/><span><strong>ERP connection issue:</strong> {error}</span></div>}
-      <div className="notice"><AlertCircle size={16}/><span><strong>Data mapping in progress:</strong> Actual production and hourly quantities are connected. Target, input, output and APM fields are not yet confirmed from the ERP response, so those metrics are intentionally not estimated.</span></div>
+      <div className="notice"><AlertCircle size={16}/><span><strong>Data source:</strong> Daily target, hourly target, input, output and achieved production are mapped from ERP fields. APM assignment is not included in the current Production Board response and remains pending a separate verified source.</span></div>
 
       <div className="kpi-grid">
-        <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note={target === null ? "ERP target field verification pending" : "ERP daily target"} icon={Target} tone="violet"/>
+        <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note="ERP DAY_TARGET · filtered records" icon={Target} tone="violet"/>
         <MetricCard label="Total Achieved" value={loading ? "…" : fmt(achieved)} note={`${records.length} job records in current filter`} icon={CheckCircle2} tone="teal"/>
-        <MetricCard label="Remaining Production" value="—" note="Available after target field mapping" icon={Clock3} tone="amber"/>
-        <MetricCard label="Achievement Rate" value="—" note="Calculated after target field mapping" icon={TrendingUp}/>
+        <MetricCard label="Remaining Production" value={remaining === null ? "—" : remaining >= 0 ? fmt(remaining) : `Ahead ${fmt(Math.abs(remaining))}`} note={remaining === null ? "Target unavailable" : remaining >= 0 ? "Quantity remaining to target" : "Production above target"} icon={Clock3} tone="amber"/>
+        <MetricCard label="Achievement Rate" value={achievementRate === null ? "—" : `${achievementRate.toFixed(1)}%`} note="Achieved ÷ Daily Target" icon={TrendingUp}/>
+        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="Combined ERP HRLY_TARGET" icon={Activity}/>
+        <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal) : "—"} note="ERP INPUT_QTY" icon={Boxes}/>
+        <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal) : "—"} note="ERP OUTPUT_QTY" icon={Factory}/>
       </div>
 
       <div className="content-grid">
@@ -190,11 +213,11 @@ export default function ProductionDashboard() {
         <section className="panel">
           <div className="panel-head"><div><div className="panel-title">Production Comparison</div><div className="panel-subtitle">Same filters · achieved quantity</div></div><TrendingUp size={17} color="#8291a4"/></div>
           <div className="comparison-grid">
-            <div className="compare-tile"><div className="compare-label">SELECTED DATE</div><div className="compare-value">{loading?"…":fmt(achieved)}</div><div className="compare-caption">{date || "—"}</div></div>
-            <div className="compare-tile"><div className="compare-label">PREVIOUS DAY</div><div className="compare-value">{previous?fmt(prevAchieved):"—"}</div><div className="compare-caption">{dayChange===null?"No baseline":`${dayChange>=0?"+":""}${dayChange.toFixed(1)}% vs previous day`}</div></div>
-            <div className="compare-tile"><div className="compare-label">7 DAYS EARLIER</div><div className="compare-value">{lastWeek?fmt(weekAchieved):"—"}</div><div className="compare-caption">{weekChange===null?"No baseline":`${weekChange>=0?"+":""}${weekChange.toFixed(1)}% vs last week`}</div></div>
+            <div className="compare-tile"><div className="compare-label">SELECTED DATE</div><div className="compare-value">{loading?"…":fmt(achieved)}</div><div className="compare-caption">Target: {target===null?"—":fmt(target)} · {date || "—"}</div></div>
+            <div className="compare-tile"><div className="compare-label">PREVIOUS DAY</div><div className="compare-value">{previous?fmt(prevAchieved):"—"}</div><div className="compare-caption">Target: {previousTarget===null?"—":fmt(previousTarget)} · {dayChange===null?"No baseline":`${dayChange>=0?"+":""}${dayChange.toFixed(1)}% achieved`}</div></div>
+            <div className="compare-tile"><div className="compare-label">SAME DAY LAST WEEK</div><div className="compare-value">{lastWeek?fmt(weekAchieved):"—"}</div><div className="compare-caption">Target: {lastWeekTarget===null?"—":fmt(lastWeekTarget)} · {weekChange===null?"No baseline":`${weekChange>=0?"+":""}${weekChange.toFixed(1)}% achieved`}</div></div>
           </div>
-          <div style={{padding:"0 18px 18px",fontSize:10,color:"#8995a6"}}>Comparison currently uses achieved quantity. Historical target comparison will be enabled after target fields are verified.</div>
+          <div style={{padding:"0 18px 18px",fontSize:10,color:"#8995a6"}}>Values compare achieved quantity and daily target for the same selected filters.</div>
         </section>
       </div>
 
@@ -210,8 +233,8 @@ export default function ProductionDashboard() {
 
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><button onClick={exportCsv} className="refresh-btn" style={{height:32}}><Download size={13}/> Export CSV</button></div>
-        <div className="table-wrap"><table><thead><tr><th>Unit</th><th>Line</th><th>Job No.</th><th>Buyer</th><th>Style</th><th>Achieved</th><th>GWH</th><th>OTWH</th><th>Hourly Check</th></tr></thead><tbody>
-          {loading ? <tr><td colSpan={9}>Loading production records…</td></tr> : records.length ? records.map((r,i)=><tr key={`${r.unit}-${r.line}-${r.job}-${i}`}><td><strong>{r.unit}</strong></td><td>{r.line}</td><td>{r.job}</td><td>{r.buyer || "—"}</td><td>{r.style || "—"}</td><td><strong>{fmt(r.achieved)}</strong></td><td>{fmt(r.gwh)}</td><td>{fmt(r.otwh)}</td><td><span className="status-tag">{Math.abs(r.hourlyTotal-r.achieved)<0.0001?"MATCH":"REVIEW"}</span></td></tr>) : <tr><td colSpan={9}>No production records found for the selected filters.</td></tr>}
+        <div className="table-wrap"><table><thead><tr><th>Unit</th><th>Line</th><th>Job No.</th><th>Buyer</th><th>Style</th><th>Daily Target</th><th>Hourly Target</th><th>Achieved</th><th>Input</th><th>Output</th><th>GWH</th><th>OTWH</th><th>Hourly Check</th></tr></thead><tbody>
+          {loading ? <tr><td colSpan={13}>Loading production records…</td></tr> : records.length ? records.map((r,i)=><tr key={`${r.unit}-${r.line}-${r.job}-${i}`}><td><strong>{r.unit}</strong></td><td>{r.line}</td><td>{r.job}</td><td>{r.buyer || "—"}</td><td>{r.style || "—"}</td><td>{r.dailyTarget===null?"—":fmt(r.dailyTarget)}</td><td>{r.hourlyTarget===null?"—":fmt(r.hourlyTarget)}</td><td><strong>{fmt(r.achieved)}</strong></td><td>{r.inputQty===null?"—":fmt(r.inputQty)}</td><td>{r.outputQty===null?"—":fmt(r.outputQty)}</td><td>{fmt(r.gwh)}</td><td>{fmt(r.otwh)}</td><td><span className="status-tag">{Math.abs(r.hourlyTotal-r.achieved)<0.0001?"MATCH":"REVIEW"}</span></td></tr>) : <tr><td colSpan={9}>No production records found for the selected filters.</td></tr>}
         </tbody></table></div>
         <div style={{padding:"12px 16px",borderTop:"1px solid #f0f2f6",fontSize:10,color:"#8995a6",display:"flex",justifyContent:"space-between",gap:8}}><span>{records.length} records · GWH {fmt(totalGwh)} · OTWH {fmt(totalOtwh)}</span><span>{data?.fetchedAt ? `Last fetched ${new Date(data.fetchedAt).toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"})} (Dhaka)` : "Waiting for ERP data"}</span></div>
       </section>
