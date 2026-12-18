@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, BarChart3, Building2, CalendarDays, CheckCircle2, Clock3,
   Download, Factory, FileBarChart2, RefreshCw, Target,
-  TrendingUp, AlertCircle, Boxes
+  TrendingUp, Users, AlertCircle, Boxes
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
 import {
