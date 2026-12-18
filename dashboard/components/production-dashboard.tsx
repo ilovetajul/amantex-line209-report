@@ -100,7 +100,7 @@ export default function ProductionDashboard() {
       (buyer === "All Buyers" || r.buyer === buyer) &&
       (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
     );
-  }, [data, unit, line, buyer, jobSearch]);
+  }, [data, unit, selectedLineKeys, buyer, jobSearch]);
 
   const sum = (rows: RecordRow[]) => rows.reduce((total, row) => total + row.achieved, 0);
   const applyFilters = (rows: RecordRow[]) => rows.filter((r) =>
