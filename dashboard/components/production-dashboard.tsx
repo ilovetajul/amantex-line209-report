@@ -3,16 +3,16 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Activity, BarChart3, Building2, CalendarDays, CheckCircle2, Clock3,
-  Download, Factory, FileBarChart2, Filter, RefreshCw, Search, Target,
-  TrendingUp, Users, Boxes, AlertCircle, ChevronDown
+  Download, Factory, FileBarChart2, RefreshCw, Target,
+  TrendingUp, Users, AlertCircle
 } from "lucide-react";
-import { Bar, Line } from "react-chartjs-2";
+import { Bar } from "react-chartjs-2";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
-  LineElement, Tooltip, Legend, Filler
+  LineElement, Tooltip, Legend
 } from "chart.js";
 
-ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend, Filler);
+ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineElement, Tooltip, Legend);
 
 type Hour = { hour: string | number | null; qty: number };
 type RecordRow = {
@@ -81,6 +81,11 @@ export default function ProductionDashboard() {
   }, [date]);
 
   useEffect(() => { if (date) void refresh(); }, [date, refresh]);
+  useEffect(() => {
+    if (!date) return;
+    const timer = window.setInterval(() => void refresh(), 5 * 60 * 1000);
+    return () => window.clearInterval(timer);
+  }, [date, refresh]);
 
   const records = useMemo(() => {
     const rows = data?.records || [];
@@ -93,9 +98,15 @@ export default function ProductionDashboard() {
   }, [data, unit, line, buyer, jobSearch]);
 
   const sum = (rows: RecordRow[]) => rows.reduce((total, row) => total + row.achieved, 0);
+  const applyFilters = (rows: RecordRow[]) => rows.filter((r) =>
+    (unit === "All Units" || r.unit === unit) &&
+    (line === "All Lines" || r.line === line) &&
+    (buyer === "All Buyers" || r.buyer === buyer) &&
+    (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
+  );
   const achieved = sum(records);
-  const prevAchieved = sum((previous?.records || []).filter(r => (unit === "All Units" || r.unit === unit) && (line === "All Lines" || r.line === line)));
-  const weekAchieved = sum((lastWeek?.records || []).filter(r => (unit === "All Units" || r.unit === unit) && (line === "All Lines" || r.line === line)));
+  const prevAchieved = sum(applyFilters(previous?.records || []));
+  const weekAchieved = sum(applyFilters(lastWeek?.records || []));
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
   const totalOtwh = records.reduce((n,r)=>n+r.otwh,0);
   const lines = [...new Set((data?.records || []).filter(r => unit === "All Units" || r.unit === unit).map(r=>r.line))].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true}));
@@ -115,7 +126,6 @@ export default function ProductionDashboard() {
   const weekChange = change(achieved, weekAchieved);
   const targetKnown = records.every(r => typeof r.target === "number");
   const target = targetKnown ? records.reduce((n,r)=>n+(r.target || 0),0) : null;
-  const hasInput = records.some(r=>r.input !== null), hasOutput = records.some(r=>r.output !== null);
 
   const exportCsv = () => {
     const headers = ["Date","Unit","Line","Job","Buyer","Style","Achieved","GWH","OTWH"];
@@ -137,14 +147,14 @@ export default function ProductionDashboard() {
         <div className="nav-item"><FileBarChart2 size={17}/> Reports & History</div>
         <div className="nav-label" style={{marginTop:22}}>INSIGHTS</div>
         <div className="nav-item"><TrendingUp size={17}/> Comparisons</div>
-        <div className="nav-item"><Users size={17}/> APM Analysis</div>
+        <div className="nav-item" style={{opacity:.55,cursor:"not-allowed"}} title="Available after the ERP APM field is verified"><Users size={17}/> APM Analysis · Pending</div>
       </nav>
       <div className="sidebar-footer">ERP CONNECTED DATA SOURCE<br/>All figures are read-only and sourced from Amantex ERP.</div>
     </aside>
     <main className="main-area">
       <header className="topbar">
         <div><div className="eyebrow">AMANTEX / OPERATIONS</div><h1 className="page-title">Production Overview</h1></div>
-        <div className="live-pill"><span className="live-dot"/>{loading ? "SYNCING ERP" : "ERP DATA VIEW"}</div>
+        <div className="live-pill"><span className="live-dot"/>{loading ? "SYNCING ERP" : "AUTO REFRESH · 5 MIN"}</div>
       </header>
 
       <section className="panel filters">
