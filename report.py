@@ -21,7 +21,7 @@ def find_209_rows(page):
                     const firstTd = trs[i].querySelector('td');
                     if (!firstTd) continue;
                     const txt = firstTd.innerText.trim();
-                    if (txt === '209' || txt.startsWith('209\\n')) {
+                    if (txt === '208' || txt.startsWith('208\\n')) {
                         const span = parseInt(firstTd.getAttribute('rowspan') || '1', 10);
                         const result = [];
                         for (let k = 0; k < span && (i + k) < trs.length; k++) {
