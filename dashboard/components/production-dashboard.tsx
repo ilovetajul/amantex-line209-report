@@ -200,8 +200,10 @@ export default function ProductionDashboard() {
   const target = targetFor(records);
   const remaining = target === null ? null : target - achieved;
   const achievementRate = target && target > 0 ? achieved / target * 100 : null;
-  const hourlyTarget = records.length && records.every(r => typeof r.hourlyTarget === "number")
-    ? records.reduce((n,r)=>n+(r.hourlyTarget || 0),0) : null;
+  // HRLY_TARGET is available on job rows, but its aggregation scope does not
+  // reconcile with the floor/gdata summaries in the supplied ERP sample.
+  // Do not add job values into a dashboard total until ERP semantics are confirmed.
+  const hourlyTarget: number | null = null;
   const inputTotal = sumKnown(records, r => r.inputQty);
   const outputTotal = sumKnown(records, r => r.outputQty);
   const inputKnown = inputTotal !== null;
@@ -260,7 +262,7 @@ export default function ProductionDashboard() {
         <MetricCard label="Total Achieved" value={loading ? "…" : records.length ? fmt(achieved) : "—"} note={records.length ? `${records.length} job records in current filter` : "No ERP production records"} icon={CheckCircle2} tone="teal"/>
         <MetricCard label="Remaining Production" value={remaining === null ? "—" : remaining >= 0 ? fmt(remaining) : `Ahead ${fmt(Math.abs(remaining))}`} note={remaining === null ? "Target unavailable" : remaining >= 0 ? "Quantity remaining to target" : "Production above target"} icon={Clock3} tone="amber"/>
         <MetricCard label="Achievement Rate" value={achievementRate === null ? "—" : `${achievementRate.toFixed(1)}%`} note="Achieved ÷ Daily Target" icon={TrendingUp}/>
-        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="Combined ERP HRLY_TARGET" icon={Activity}/>
+        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="ERP HRLY_TARGET aggregation not yet verified" icon={Activity}/>
         <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal ?? 0) : "—"} note={inputKnown ? "ERP INPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Boxes}/>
         <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal ?? 0) : "—"} note={outputKnown ? "ERP OUTPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Factory}/>
       </div>
