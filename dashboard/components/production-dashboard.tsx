@@ -76,10 +76,19 @@ export default function ProductionDashboard() {
     if (!date) return;
     setLoading(true); setError("");
     try {
-      const [todayData, prevData, weekData, historyData] = await Promise.all([
-        loadDay(date), loadDay(shiftDate(date, -1)), loadDay(shiftDate(date, -7)),
-        Promise.all(Array.from({ length: 7 }, (_, index) => loadDay(shiftDate(date, index - 6))))
-      ]);
+      // Fetch each required date once. The selected date and previous day
+      // are also part of the 7-day chart, so separate calls would duplicate ERP traffic.
+      const requestedDates = Array.from({ length: 8 }, (_, index) => shiftDate(date, index - 7));
+      const loadedDays = await Promise.all(requestedDates.map(loadDay));
+      const daysByDate = new Map(loadedDays.map((day) => [day.date, day]));
+      const todayData = daysByDate.get(date);
+      const prevData = daysByDate.get(shiftDate(date, -1));
+      const weekData = daysByDate.get(shiftDate(date, -7));
+      const historyData = Array.from({ length: 7 }, (_, index) => daysByDate.get(shiftDate(date, index - 6)))
+        .filter((day): day is ApiData => day !== undefined);
+      if (!todayData || !prevData || !weekData || historyData.length !== 7) {
+        throw new Error("ERP did not return all required comparison dates.");
+      }
       setData(todayData); setPrevious(prevData); setLastWeek(weekData); setWeekHistory(historyData);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load ERP data.");
