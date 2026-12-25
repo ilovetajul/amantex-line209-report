@@ -37,13 +37,58 @@ A complete, untrimmed U-1 `GetDataForTargetSettingBoard` response was supplied f
 | `ACHV_QTY_GWH` | 20,021 | 20,021 | Match |
 | `ACHV_QTY_OTWH` | 9,484 | 9,484 | Match |
 | H1–H21 hourly production | 29,505 | 29,505 | Match |
-| `HRLY_TARGET` | 3,711 | 2,769 | Mismatch |
+| Direct job-row `HRLY_TARGET` | 3,711 | 2,769 | Mismatch |
 
-The selected-floor `gdata` also matches U-1 for Input, Output, GWH/OTWH achieved, and the H1–H21 hourly production totals. Its `HRLY_TARGET` is 2,773, which differs from both the job-row sum (3,711) and the floor field (2,769). The hourly-target KPI must therefore remain withheld until ERP aggregation semantics are confirmed.
+The selected-floor `gdata` also matches U-1 for Input, Output, GWH/OTWH achieved, and the H1–H21 hourly production totals. Its `HRLY_TARGET` is 2,773, which differs from both the direct job-row sum (3,711) and the floor field (2,769).
 
-The floor `PRODUCED_MIN` is 266,216 while `gdata.PRODUCED_MIN` is 263,298, a difference of 2,918. Do not silently choose one value or aggregate job-row `PRODUCED_MIN` (the job rows in this response contain zero there). The supplied response's `tdata` values are substantially larger than U-1 values and appear to represent a broader scope, but that scope has not been independently confirmed from ERP documentation.
+### Full U-2 response validation
+A complete, untrimmed U-2 response contains 31 job records across 18 production lines. The main production quantities reconcile with both the selected-floor summary and `gdata`:
 
-**Implementation consequence:** Input/Output and Daily Target job-row aggregation are validated against this U-1 sample. The UI still guards Input/Output totals when any filtered job row lacks a numeric value. Hourly Target and Produced Minutes remain unverified and must not be presented as reconciled totals. This is one U-1 sample, not proof that every unit/date behaves identically.
+| Measure | Sum of 31 job rows | U-2 floor summary | U-2 `gdata` | Result |
+|---|---:|---:|---:|---|
+| `DAY_TARGET` / `DAILY_TARGET` | 18,183 | 18,183 | 18,183 | Match |
+| `INPUT_QTY` | 130,010 | 130,010 | 130,010 | Match |
+| `OUTPUT_QTY` | 97,694 | 97,694 | 97,694 | Match |
+| `ACHV_QTY_GWH` | 9,433 | 9,433 | 9,433 | Match |
+| `ACHV_QTY_OTWH` | 7,582 | 7,582 | 7,582 | Match |
+| H1–H21 hourly production | 17,015 | 17,015 | 17,015 | Match |
+| Direct job-row `HRLY_TARGET` | 1,951 | 1,713 | 1,724 | Mismatch |
+
+For both U-1 and U-2, every job row has a nested `line` object. Its `HRLY_TARGET`, `INPUT_MIN`, and `PRODUCED_MIN` values are numeric on every supplied job row. Summing these nested values across the job rows exactly reproduces the selected-floor summary:
+
+| Unit | Nested `line.HRLY_TARGET` sum | Floor `HRLY_TARGET` | Nested `line.INPUT_MIN` sum | Floor `INPUT_MIN` | Nested `line.PRODUCED_MIN` sum | Floor `PRODUCED_MIN` |
+|---|---:|---:|---:|---:|---:|---:|
+| U-1 | 2,769 | 2,769 | 429,120 | 429,120 | 266,216 | 266,216 |
+| U-2 | 1,713 | 1,713 | 353,280 | 353,280 | 166,176 | 166,176 |
+
+This corrects the earlier assumption that the minute values were absent from the response: the direct job-row `INPUT_MIN` and `PRODUCED_MIN` fields are zero, but the nested `line` object carries the values that reconcile to the selected-floor summary.
+
+### Remaining floor-summary versus gdata discrepancy
+The nested `line` sums match the selected-floor summary, but the selected-floor summary does not always match `gdata`:
+
+| Unit | Measure | Floor summary / nested sum | `gdata` | Difference (`gdata` − floor) |
+|---|---|---:|---:|---:|
+| U-1 | `HRLY_TARGET` | 2,769 | 2,773 | +4 |
+| U-1 | `INPUT_MIN` | 429,120 | 429,120 | 0 |
+| U-1 | `PRODUCED_MIN` | 266,216 | 263,298 | −2,918 |
+| U-2 | `HRLY_TARGET` | 1,713 | 1,724 | +11 |
+| U-2 | `INPUT_MIN` | 353,280 | 348,984 | −4,296 |
+| U-2 | `PRODUCED_MIN` | 166,176 | 145,590 | −20,586 |
+
+The nested object is not safely attributable to a production line from these samples: its `HR_PROD_LINE_ID` is 0 and `LINE_CODE` is null on every supplied row. Do not use it as a per-line KPI or sum it after grouping by production line without further ERP evidence.
+
+**What is established:** the embedded `line` metrics reconcile to each selected-floor summary for both supplied units. The discrepancy is specifically between that selected-floor result and the response's `gdata` grand-total object for some fields. The underlying ERP rule that causes those `gdata` differences is not established by these two snapshots; do not assume it is a date, filter, or company-scope issue without a controlled ERP test or vendor confirmation.
+
+The `tdata` object contains much larger totals and has not been independently confirmed as the selected-floor or company-wide scope for dashboard use. Do not substitute `tdata` for either the floor summary or `gdata`.
+
+### Dashboard implementation decision
+- Keep validated job-row totals for Daily Target, Input, Output, GWH/OTWH Achievement, and hourly production.
+- Do not sum direct job-row `HRLY_TARGET` to produce a dashboard total.
+- Floor-level `HRLY_TARGET`, `INPUT_MIN`, and `PRODUCED_MIN` can be read from the floor summary (and are reproduced by the nested `line` sums in these two samples). The current dashboard API does not yet expose these floor-summary values as dedicated unit-level metrics.
+- Keep these metrics withheld from filtered line-level views. The nested `line` object has no usable line identity in the supplied samples.
+- Before enabling company-wide minute or hourly-target KPIs, investigate the floor-versus-`gdata` discrepancy across more units/dates and confirm the ERP's intended aggregation scope.
+- The UI still guards Input/Output totals when any filtered job row lacks a numeric value.
+- These are two unit snapshots, not proof that every unit/date behaves identically.
 
 APM responsibility is not supplied by the current board response and must be configured separately.
 
