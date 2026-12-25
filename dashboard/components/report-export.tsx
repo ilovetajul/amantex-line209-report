@@ -38,10 +38,11 @@ export default function ReportExport({ date, unit, lineLabel, buyer, jobSearch, 
   const rate = target && target > 0 ? achieved / target * 100 : null;
   const gwh = records.reduce((sum, row) => sum + row.gwh, 0);
   const otwh = records.reduce((sum, row) => sum + row.otwh, 0);
-  const inputKnown = records.some(row => row.inputQty !== null);
-  const outputKnown = records.some(row => row.outputQty !== null);
-  const input = inputKnown ? records.reduce((sum, row) => sum + (row.inputQty || 0), 0) : null;
-  const output = outputKnown ? records.reduce((sum, row) => sum + (row.outputQty || 0), 0) : null;
+  // Export a total only when every included ERP record supplies the field.
+  const inputKnown = records.length > 0 && records.every(row => typeof row.inputQty === "number");
+  const outputKnown = records.length > 0 && records.every(row => typeof row.outputQty === "number");
+  const input = inputKnown ? records.reduce((sum, row) => sum + (row.inputQty ?? 0), 0) : null;
+  const output = outputKnown ? records.reduce((sum, row) => sum + (row.outputQty ?? 0), 0) : null;
   const filterSummary = [unit, lineLabel, buyer, jobSearch ? "Job/Style: " + jobSearch : ""].filter(Boolean).join(" | ");
   const generatedAt = new Intl.DateTimeFormat("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Dhaka" }).format(new Date());
 

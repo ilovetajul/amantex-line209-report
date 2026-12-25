@@ -118,14 +118,19 @@ export default function ProductionDashboard() {
   const weekAchieved = sum(lastWeekRecords);
   const targetFor = (rows: RecordRow[]) => rows.length && rows.every(r => typeof r.dailyTarget === "number")
     ? rows.reduce((n,r)=>n+(r.dailyTarget || 0),0) : null;
+  // A partial ERP field must never be presented as a complete total.
+  const sumKnown = (rows: RecordRow[], select: (row: RecordRow) => number | null): number | null =>
+    rows.length > 0 && rows.every(row => typeof select(row) === "number")
+      ? rows.reduce((total, row) => total + (select(row) ?? 0), 0)
+      : null;
   // Company Overview intentionally ignores interactive filters.
   const companyRecords = data?.records || [];
   const companyAchieved = sum(companyRecords);
   const companyTarget = targetFor(companyRecords);
   const companyRemaining = companyTarget === null ? null : companyTarget - companyAchieved;
   const companyAchievementRate = companyTarget && companyTarget > 0 ? companyAchieved / companyTarget * 100 : null;
-  const companyInput = companyRecords.some(r => r.inputQty !== null) ? companyRecords.reduce((n,r)=>n+(r.inputQty||0),0) : null;
-  const companyOutput = companyRecords.some(r => r.outputQty !== null) ? companyRecords.reduce((n,r)=>n+(r.outputQty||0),0) : null;
+  const companyInput = sumKnown(companyRecords, r => r.inputQty);
+  const companyOutput = sumKnown(companyRecords, r => r.outputQty);
   const previousTarget = targetFor(previousRecords);
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
@@ -195,12 +200,14 @@ export default function ProductionDashboard() {
   const target = targetFor(records);
   const remaining = target === null ? null : target - achieved;
   const achievementRate = target && target > 0 ? achieved / target * 100 : null;
-  const hourlyTarget = records.length && records.every(r => typeof r.hourlyTarget === "number")
-    ? records.reduce((n,r)=>n+(r.hourlyTarget || 0),0) : null;
-  const inputTotal = records.reduce((n,r)=>n+(r.inputQty || 0),0);
-  const outputTotal = records.reduce((n,r)=>n+(r.outputQty || 0),0);
-  const inputKnown = records.some(r=>r.inputQty !== null);
-  const outputKnown = records.some(r=>r.outputQty !== null);
+  // HRLY_TARGET is available on job rows, but its aggregation scope does not
+  // reconcile with the floor/gdata summaries in the supplied ERP sample.
+  // Do not add job values into a dashboard total until ERP semantics are confirmed.
+  const hourlyTarget: number | null = null;
+  const inputTotal = sumKnown(records, r => r.inputQty);
+  const outputTotal = sumKnown(records, r => r.outputQty);
+  const inputKnown = inputTotal !== null;
+  const outputKnown = outputTotal !== null;
 
 
   return <div className="dashboard-shell" style={{display:"flex",minHeight:"100vh"}}>
@@ -255,9 +262,9 @@ export default function ProductionDashboard() {
         <MetricCard label="Total Achieved" value={loading ? "…" : records.length ? fmt(achieved) : "—"} note={records.length ? `${records.length} job records in current filter` : "No ERP production records"} icon={CheckCircle2} tone="teal"/>
         <MetricCard label="Remaining Production" value={remaining === null ? "—" : remaining >= 0 ? fmt(remaining) : `Ahead ${fmt(Math.abs(remaining))}`} note={remaining === null ? "Target unavailable" : remaining >= 0 ? "Quantity remaining to target" : "Production above target"} icon={Clock3} tone="amber"/>
         <MetricCard label="Achievement Rate" value={achievementRate === null ? "—" : `${achievementRate.toFixed(1)}%`} note="Achieved ÷ Daily Target" icon={TrendingUp}/>
-        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="Combined ERP HRLY_TARGET" icon={Activity}/>
-        <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal) : "—"} note="ERP INPUT_QTY" icon={Boxes}/>
-        <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal) : "—"} note="ERP OUTPUT_QTY" icon={Factory}/>
+        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="ERP HRLY_TARGET aggregation not yet verified" icon={Activity}/>
+        <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal ?? 0) : "—"} note={inputKnown ? "ERP INPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Boxes}/>
+        <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal ?? 0) : "—"} note={outputKnown ? "ERP OUTPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Factory}/>
       </div>
 
       <div className="content-grid">
