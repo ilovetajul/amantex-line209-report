@@ -95,3 +95,14 @@ APM responsibility is not supplied by the current board response and must be con
 ## Dashboard verification
 
 The `.github/workflows/dashboard-ci.yml` workflow runs on changes to the dashboard and checks TypeScript with `npx tsc --noEmit`, followed by a production build with `npm run build`. It installs dependencies without committing a lockfile because this project currently has no `package-lock.json`. A committed lockfile should be added in a later dependency-management task for fully reproducible installs.
+
+
+### Additional cross-check: `inchrs` employee-summary array
+The selected-floor object also contains an `inchrs` array. Summing its minute fields does not consistently reproduce the floor summary, which confirms that these response substructures must not be treated as interchangeable totals:
+
+| Unit | `inchrs` Input Minutes sum | Floor Input Minutes | `inchrs` Produced Minutes sum | Floor Produced Minutes |
+|---|---:|---:|---:|---:|
+| U-1 | 429,120 | 429,120 | 266,217 | 266,216 |
+| U-2 | 353,484 | 353,280 | 166,177 | 166,176 |
+
+The U-1/U-2 `inchrs` Produced Minutes totals are each one minute above the floor value; U-2 `inchrs` Input Minutes is 204 above the floor value. The selected-floor summary is the only supplied aggregation layer that exactly matches the nested `line` sums for all three fields in both samples. The reason `gdata` differs from the selected-floor summary remains unverified.
