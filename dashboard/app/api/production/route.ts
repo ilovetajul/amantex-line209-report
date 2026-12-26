@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mapUnitMetric } from "@/lib/erp-aggregation";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -11,15 +12,6 @@ type JsonObject = Record<string, unknown>;
 
 const INACTIVE_UNITS = new Set(["U-7"]);
 const HOUR_KEYS = Array.from({ length: 21 }, (_, index) => `H${index + 1}_HR`);
-
-type UnitMetric = {
-  unit: string;
-  dailyTarget: number | null;
-  hourlyTarget: number | null;
-  inputMinutes: number | null;
-  producedMinutes: number | null;
-  achieved: number | null;
-};
 
 function asList(payload: unknown, keys: string[]): JsonObject[] {
   if (Array.isArray(payload)) return payload.filter((x): x is JsonObject => !!x && typeof x === "object");
@@ -37,17 +29,6 @@ function qty(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
   if (!Number.isFinite(parsed)) throw new Error("ERP returned a non-numeric quantity value.");
   return parsed;
-}
-
-function optionalQty(value: unknown): number | null {
-  if (value === null || value === undefined || value === "") return null;
-  return qty(value);
-}
-
-function sumComplete(values: Array<number | null>): number | null {
-  return values.length > 0 && values.every((value): value is number => typeof value === "number")
-    ? values.reduce((total, value) => total + value, 0)
-    : null;
 }
 
 function dhakaDate(): string {
@@ -96,29 +77,15 @@ export async function GET(request: NextRequest) {
     });
     const board = asList(boardPayload, ["obList", "data", "items"]);
     const records: JsonObject[] = [];
-    const unitMetrics: UnitMetric[] = [];
+    const unitMetrics: ReturnType<typeof mapUnitMetric>[] = [];
     const availableFields = new Set<string>();
 
     for (const floor of board) {
       const unit = String(floor.FLOOR_CODE || "");
       if (!unit || INACTIVE_UNITS.has(unit)) continue;
       const lines = Array.isArray(floor.items) ? floor.items as JsonObject[] : [];
-      const nestedLineTargets = lines.map((item) => {
-        const nested = item.line && typeof item.line === "object" ? item.line as JsonObject : null;
-        return nested ? optionalQty(nested.HRLY_TARGET) : null;
-      });
-      const achievedGwh = optionalQty(floor.ACHV_QTY_GWH);
-      const achievedOtwh = optionalQty(floor.ACHV_QTY_OTWH);
-      unitMetrics.push({
-        unit,
-        dailyTarget: optionalQty(floor.DAILY_TARGET),
-        // Nested line.HRLY_TARGET reconciled to the selected-floor total in all six supplied unit samples.
-        // It is deliberately exposed only at unit scope because nested line IDs are zero/null in the samples.
-        hourlyTarget: sumComplete(nestedLineTargets),
-        inputMinutes: optionalQty(floor.INPUT_MIN),
-        producedMinutes: optionalQty(floor.PRODUCED_MIN),
-        achieved: achievedGwh === null || achievedOtwh === null ? null : achievedGwh + achievedOtwh,
-      });
+      // Floor-level metrics are isolated in a pure mapper and tested independently.
+      unitMetrics.push(mapUnitMetric(floor));
       for (const item of lines) {
         Object.keys(item).forEach((key) => availableFields.add(key));
         const line = String(item.LINE_CODE || "");
