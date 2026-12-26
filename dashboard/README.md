@@ -128,3 +128,16 @@ For U-3 and U-6, nested items[].line Input/Produced Minutes also match the floor
 U-7 is currently not operational, as confirmed by the project owner. The dashboard unit filter therefore excludes U-7 while retaining the ERP-provided list for the other units. This is a UI availability rule, not a deletion of ERP data or a change to the Telegram bot. If U-7 resumes operation, remove the exclusion in dashboard/components/production-dashboard.tsx.
 
 The supplied U-1 through U-6 files are one sample per unit. Their response date field did not establish the actual production date, so these checks do not prove behavior for every date or every ERP response.
+
+
+### Unit-level operations metrics exposed by the dashboard API
+The production API now returns a `unitMetrics` collection sourced from each selected-floor object in `GetDataForTargetSettingBoard`:
+
+- Daily Target: floor-level `DAILY_TARGET`.
+- Input Minutes: floor-level `INPUT_MIN`.
+- Produced Minutes: floor-level `PRODUCED_MIN`.
+- Hourly Target: sum of nested `items[].line.HRLY_TARGET`, only when every returned job row has a numeric nested value. This total is displayed at unit scope only. In the supplied U-1 to U-6 samples, the nested `line` object has no usable production-line identity (`HR_PROD_LINE_ID` is 0 and `LINE_CODE` is null), so the value is not assigned to individual lines/jobs.
+
+The Unit Operations Summary displays the selected unit's values, or complete totals across the active units U-1 to U-6. These floor-level figures are intentionally independent of line, buyer, and job filters. Missing values remain unavailable rather than being converted to zero. U-7 is excluded from the API's active unit metrics and production records while it is non-operational; the ERP floor lookup itself remains unchanged.
+
+The API also reports these mappings in `mappingStatus`. This implementation is based on one supplied sample for each active unit and does not establish that every future ERP date will contain complete fields. Continue monitoring real responses before treating the metrics as universally guaranteed.
