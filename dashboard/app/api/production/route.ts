@@ -9,6 +9,18 @@ const COMPANY_ID = process.env.ERP_COMPANY_ID || "null";
 
 type JsonObject = Record<string, unknown>;
 
+const INACTIVE_UNITS = new Set(["U-7"]);
+const HOUR_KEYS = Array.from({ length: 21 }, (_, index) => `H${index + 1}_HR`);
+
+type UnitMetric = {
+  unit: string;
+  dailyTarget: number | null;
+  hourlyTarget: number | null;
+  inputMinutes: number | null;
+  producedMinutes: number | null;
+  achieved: number | null;
+};
+
 function asList(payload: unknown, keys: string[]): JsonObject[] {
   if (Array.isArray(payload)) return payload.filter((x): x is JsonObject => !!x && typeof x === "object");
   if (payload && typeof payload === "object") {
@@ -25,6 +37,17 @@ function qty(value: unknown): number {
   const parsed = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
   if (!Number.isFinite(parsed)) throw new Error("ERP returned a non-numeric quantity value.");
   return parsed;
+}
+
+function optionalQty(value: unknown): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  return qty(value);
+}
+
+function sumComplete(values: Array<number | null>): number | null {
+  return values.length > 0 && values.every((value): value is number => typeof value === "number")
+    ? values.reduce((total, value) => total + value, 0)
+    : null;
 }
 
 function dhakaDate(): string {
@@ -62,7 +85,7 @@ export async function GET(request: NextRequest) {
     const floorsPayload = await getJson("/api/common/GetSewingFloorData");
     const floors = asList(floorsPayload, ["data", "obList", "items", "rows"]);
     const floorIds = floors.map((floor) => floor.HR_PROD_FLR_ID).filter((id) => id !== null && id !== undefined).map(String);
-    const units = [...new Set(floors.map((floor) => String(floor.FLOOR_CODE || "")).filter(Boolean))].sort();
+    const units = [...new Set(floors.map((floor) => String(floor.FLOOR_CODE || "")).filter((unit) => unit && !INACTIVE_UNITS.has(unit)))].sort();
     if (!floorIds.length) throw new Error("ERP did not return any production unit IDs.");
 
     const boardPayload = await getJson("/api/ie/GmtIeTarget/GetDataForTargetSettingBoard", {
@@ -73,11 +96,29 @@ export async function GET(request: NextRequest) {
     });
     const board = asList(boardPayload, ["obList", "data", "items"]);
     const records: JsonObject[] = [];
+    const unitMetrics: UnitMetric[] = [];
     const availableFields = new Set<string>();
 
     for (const floor of board) {
       const unit = String(floor.FLOOR_CODE || "");
+      if (!unit || INACTIVE_UNITS.has(unit)) continue;
       const lines = Array.isArray(floor.items) ? floor.items as JsonObject[] : [];
+      const nestedLineTargets = lines.map((item) => {
+        const nested = item.line && typeof item.line === "object" ? item.line as JsonObject : null;
+        return nested ? optionalQty(nested.HRLY_TARGET) : null;
+      });
+      const achievedGwh = optionalQty(floor.ACHV_QTY_GWH);
+      const achievedOtwh = optionalQty(floor.ACHV_QTY_OTWH);
+      unitMetrics.push({
+        unit,
+        dailyTarget: optionalQty(floor.DAILY_TARGET),
+        // Nested line.HRLY_TARGET reconciled to the selected-floor total in all six supplied unit samples.
+        // It is deliberately exposed only at unit scope because nested line IDs are zero/null in the samples.
+        hourlyTarget: sumComplete(nestedLineTargets),
+        inputMinutes: optionalQty(floor.INPUT_MIN),
+        producedMinutes: optionalQty(floor.PRODUCED_MIN),
+        achieved: achievedGwh === null || achievedOtwh === null ? null : achievedGwh + achievedOtwh,
+      });
       for (const item of lines) {
         Object.keys(item).forEach((key) => availableFields.add(key));
         const line = String(item.LINE_CODE || "");
@@ -125,14 +166,17 @@ export async function GET(request: NextRequest) {
       date,
       fetchedAt: new Date().toISOString(),
       units,
-      activeUnits: [...new Set(records.map((row) => String(row.unit)))].sort(),
+      activeUnits: unitMetrics.map((metric) => metric.unit).sort(),
+      unitMetrics,
       records,
       availableFields: [...availableFields].sort(),
       mappingStatus: {
         achieved: "mapped",
         hourly: "mapped",
-        dailyTarget: "mapped_from_DAY_TARGET_pending_aggregation_validation",
-        hourlyTarget: "mapped_from_HRLY_TARGET_pending_aggregation_validation",
+        dailyTarget: "mapped_from_floor_DAILY_TARGET",
+        hourlyTarget: "unit_level_sum_of_nested_line_HRLY_TARGET_only",
+        inputMinutes: "mapped_from_floor_INPUT_MIN",
+        producedMinutes: "mapped_from_floor_PRODUCED_MIN",
         input: "mapped_from_INPUT_QTY",
         output: "mapped_from_OUTPUT_QTY",
         apm: "no_apm_field_in_current_board_response",
