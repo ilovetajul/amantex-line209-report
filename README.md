@@ -216,13 +216,13 @@ The repository also contains separate Telegram bot CI and scheduled report workf
 
 **Pull request:** [PR #4 — prevent partial ERP input/output aggregation](https://github.com/ilovetajul/amantex-line209-report/pull/4)
 
-**Last verified dashboard CI at the time of this update:** commit `0de320ee733dba4c4f3f8781fdf40640e9934b0f`, Run #21. TypeScript check and production build both succeeded.
+**Latest verified dashboard CI after adding ERP aggregation regression tests:** commit `b15e786f88e40441fd03a1a64e350dee453e5eb5`, [GitHub Actions run](https://github.com/ilovetajul/amantex-line209-report/actions/runs/51967774331). TypeScript check, all 7 aggregation tests and the Next.js production build succeeded.
 
 The feature branch is separate from `main`. The PR is open and unmerged. No production deployment is implied by the CI result.
 
 ## Known limitations and next work
 
-1. Add automated tests for ERP aggregation rules, especially incomplete fields, null values and unit-level metrics.
+1. Extend automated tests to cover full API response normalization and additional ERP edge cases.
 2. Validate the API response against live ERP data for multiple real production dates, not only the six supplied unit snapshots.
 3. Establish why selected-floor `HRLY_TARGET`, `INPUT_MIN` and `PRODUCED_MIN` can differ from `gdata`; do not guess the ERP scope.
 4. Confirm how ERP date parameters map to the actual production date. The supplied files did not establish this.
