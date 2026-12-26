@@ -193,9 +193,10 @@ The workflow `.github/workflows/production_report.yml` runs the existing Line 20
 1. Install Node.js 20.
 2. Install dashboard dependencies.
 3. Run `npx tsc --noEmit`.
-4. Run `npm run build`.
+4. Run `npm test` for ERP aggregation regression tests.
+5. Run `npm run build`.
 
-The current dashboard does not contain a committed `package-lock.json`; the workflow therefore installs with `npm install --no-package-lock`. Adding and committing a lockfile is a future dependency-reproducibility task.
+The dashboard aggregation tests cover missing/null/invalid quantities, complete-total guards and unit-level metric mapping. The current dashboard does not contain a committed `package-lock.json`; the workflow therefore installs with `npm install --no-package-lock`. Adding and committing a lockfile is a future dependency-reproducibility task.
 
 ### Telegram workflows
 
