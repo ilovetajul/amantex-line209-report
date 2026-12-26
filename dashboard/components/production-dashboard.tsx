@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
 import ProductionAlerts from "@/components/production-alerts";
+import { sumComplete } from "@/lib/erp-aggregation";
 import ReportExport from "@/components/report-export";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
@@ -127,13 +128,10 @@ export default function ProductionDashboard() {
   const lastWeekRecords = applyFilters(lastWeek?.records || []);
   const prevAchieved = sum(previousRecords);
   const weekAchieved = sum(lastWeekRecords);
-  const targetFor = (rows: RecordRow[]) => rows.length && rows.every(r => typeof r.dailyTarget === "number")
-    ? rows.reduce((n,r)=>n+(r.dailyTarget || 0),0) : null;
+  const targetFor = (rows: RecordRow[]) => sumComplete(rows.map(row => row.dailyTarget));
   // A partial ERP field must never be presented as a complete total.
   const sumKnown = (rows: RecordRow[], select: (row: RecordRow) => number | null): number | null =>
-    rows.length > 0 && rows.every(row => typeof select(row) === "number")
-      ? rows.reduce((total, row) => total + (select(row) ?? 0), 0)
-      : null;
+    sumComplete(rows.map(select));
   // Company Overview intentionally ignores interactive filters.
   const companyRecords = data?.records || [];
   const companyAchieved = sum(companyRecords);
@@ -144,9 +142,7 @@ export default function ProductionDashboard() {
   const companyOutput = sumKnown(companyRecords, r => r.outputQty);
   const unitMetrics = (data?.unitMetrics || []).filter(metric => unit === "All Units" || metric.unit === unit);
   const sumUnitMetric = (select: (metric: ApiData["unitMetrics"][number]) => number | null): number | null =>
-    unitMetrics.length > 0 && unitMetrics.every(metric => typeof select(metric) === "number")
-      ? unitMetrics.reduce((total, metric) => total + (select(metric) ?? 0), 0)
-      : null;
+    sumComplete(unitMetrics.map(select));
   const unitHourlyTarget = sumUnitMetric(metric => metric.hourlyTarget);
   const unitInputMinutes = sumUnitMetric(metric => metric.inputMinutes);
   const unitProducedMinutes = sumUnitMetric(metric => metric.producedMinutes);
