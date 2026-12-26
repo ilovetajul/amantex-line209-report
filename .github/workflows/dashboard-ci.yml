@@ -37,6 +37,8 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
       - name: TypeScript check
         run: npx tsc --noEmit
+      - name: ERP aggregation tests
+        run: npm test
       - name: Production build
         run: npm run build
         env:
