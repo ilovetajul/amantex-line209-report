@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { mapUnitMetric } from "@/lib/erp-aggregation";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -8,6 +9,9 @@ const USER_ID = process.env.ERP_BOARD_USER_ID || "11";
 const COMPANY_ID = process.env.ERP_COMPANY_ID || "null";
 
 type JsonObject = Record<string, unknown>;
+
+const INACTIVE_UNITS = new Set(["U-7"]);
+const HOUR_KEYS = Array.from({ length: 21 }, (_, index) => `H${index + 1}_HR`);
 
 function asList(payload: unknown, keys: string[]): JsonObject[] {
   if (Array.isArray(payload)) return payload.filter((x): x is JsonObject => !!x && typeof x === "object");
@@ -62,7 +66,7 @@ export async function GET(request: NextRequest) {
     const floorsPayload = await getJson("/api/common/GetSewingFloorData");
     const floors = asList(floorsPayload, ["data", "obList", "items", "rows"]);
     const floorIds = floors.map((floor) => floor.HR_PROD_FLR_ID).filter((id) => id !== null && id !== undefined).map(String);
-    const units = [...new Set(floors.map((floor) => String(floor.FLOOR_CODE || "")).filter(Boolean))].sort();
+    const units = [...new Set(floors.map((floor) => String(floor.FLOOR_CODE || "")).filter((unit) => unit && !INACTIVE_UNITS.has(unit)))].sort();
     if (!floorIds.length) throw new Error("ERP did not return any production unit IDs.");
 
     const boardPayload = await getJson("/api/ie/GmtIeTarget/GetDataForTargetSettingBoard", {
@@ -73,11 +77,15 @@ export async function GET(request: NextRequest) {
     });
     const board = asList(boardPayload, ["obList", "data", "items"]);
     const records: JsonObject[] = [];
+    const unitMetrics: ReturnType<typeof mapUnitMetric>[] = [];
     const availableFields = new Set<string>();
 
     for (const floor of board) {
       const unit = String(floor.FLOOR_CODE || "");
+      if (!unit || INACTIVE_UNITS.has(unit)) continue;
       const lines = Array.isArray(floor.items) ? floor.items as JsonObject[] : [];
+      // Floor-level metrics are isolated in a pure mapper and tested independently.
+      unitMetrics.push(mapUnitMetric(floor));
       for (const item of lines) {
         Object.keys(item).forEach((key) => availableFields.add(key));
         const line = String(item.LINE_CODE || "");
@@ -125,14 +133,17 @@ export async function GET(request: NextRequest) {
       date,
       fetchedAt: new Date().toISOString(),
       units,
-      activeUnits: [...new Set(records.map((row) => String(row.unit)))].sort(),
+      activeUnits: unitMetrics.map((metric) => metric.unit).sort(),
+      unitMetrics,
       records,
       availableFields: [...availableFields].sort(),
       mappingStatus: {
         achieved: "mapped",
         hourly: "mapped",
-        dailyTarget: "mapped_from_DAY_TARGET_pending_aggregation_validation",
-        hourlyTarget: "mapped_from_HRLY_TARGET_pending_aggregation_validation",
+        dailyTarget: "mapped_from_floor_DAILY_TARGET",
+        hourlyTarget: "unit_level_sum_of_nested_line_HRLY_TARGET_only",
+        inputMinutes: "mapped_from_floor_INPUT_MIN",
+        producedMinutes: "mapped_from_floor_PRODUCED_MIN",
         input: "mapped_from_INPUT_QTY",
         output: "mapped_from_OUTPUT_QTY",
         apm: "no_apm_field_in_current_board_response",

@@ -8,6 +8,7 @@ import {
 } from "lucide-react";
 import { Bar, Line } from "react-chartjs-2";
 import ProductionAlerts from "@/components/production-alerts";
+import { sumComplete } from "@/lib/erp-aggregation";
 import ReportExport from "@/components/report-export";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
@@ -27,7 +28,9 @@ type RecordRow = {
 };
 type ApiData = {
   ok: boolean; date: string; fetchedAt: string; units: string[];
-  activeUnits: string[]; records: RecordRow[]; availableFields: string[];
+  activeUnits: string[];
+  unitMetrics: { unit: string; dailyTarget: number | null; hourlyTarget: number | null; inputMinutes: number | null; producedMinutes: number | null; achieved: number | null }[];
+  records: RecordRow[]; availableFields: string[];
   mappingStatus: Record<string, string>; error?: string;
 };
 
@@ -76,10 +79,19 @@ export default function ProductionDashboard() {
     if (!date) return;
     setLoading(true); setError("");
     try {
-      const [todayData, prevData, weekData, historyData] = await Promise.all([
-        loadDay(date), loadDay(shiftDate(date, -1)), loadDay(shiftDate(date, -7)),
-        Promise.all(Array.from({ length: 7 }, (_, index) => loadDay(shiftDate(date, index - 6))))
-      ]);
+      // Fetch each required date once. The selected date and previous day
+      // are also part of the 7-day chart, so separate calls would duplicate ERP traffic.
+      const requestedDates = Array.from({ length: 8 }, (_, index) => shiftDate(date, index - 7));
+      const loadedDays = await Promise.all(requestedDates.map(loadDay));
+      const daysByDate = new Map(loadedDays.map((day) => [day.date, day]));
+      const todayData = daysByDate.get(date);
+      const prevData = daysByDate.get(shiftDate(date, -1));
+      const weekData = daysByDate.get(shiftDate(date, -7));
+      const historyData = Array.from({ length: 7 }, (_, index) => daysByDate.get(shiftDate(date, index - 6)))
+        .filter((day): day is ApiData => day !== undefined);
+      if (!todayData || !prevData || !weekData || historyData.length !== 7) {
+        throw new Error("ERP did not return all required comparison dates.");
+      }
       setData(todayData); setPrevious(prevData); setLastWeek(weekData); setWeekHistory(historyData);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load ERP data.");
@@ -116,16 +128,24 @@ export default function ProductionDashboard() {
   const lastWeekRecords = applyFilters(lastWeek?.records || []);
   const prevAchieved = sum(previousRecords);
   const weekAchieved = sum(lastWeekRecords);
-  const targetFor = (rows: RecordRow[]) => rows.length && rows.every(r => typeof r.dailyTarget === "number")
-    ? rows.reduce((n,r)=>n+(r.dailyTarget || 0),0) : null;
+  const targetFor = (rows: RecordRow[]) => sumComplete(rows.map(row => row.dailyTarget));
+  // A partial ERP field must never be presented as a complete total.
+  const sumKnown = (rows: RecordRow[], select: (row: RecordRow) => number | null): number | null =>
+    sumComplete(rows.map(select));
   // Company Overview intentionally ignores interactive filters.
   const companyRecords = data?.records || [];
   const companyAchieved = sum(companyRecords);
   const companyTarget = targetFor(companyRecords);
   const companyRemaining = companyTarget === null ? null : companyTarget - companyAchieved;
   const companyAchievementRate = companyTarget && companyTarget > 0 ? companyAchieved / companyTarget * 100 : null;
-  const companyInput = companyRecords.some(r => r.inputQty !== null) ? companyRecords.reduce((n,r)=>n+(r.inputQty||0),0) : null;
-  const companyOutput = companyRecords.some(r => r.outputQty !== null) ? companyRecords.reduce((n,r)=>n+(r.outputQty||0),0) : null;
+  const companyInput = sumKnown(companyRecords, r => r.inputQty);
+  const companyOutput = sumKnown(companyRecords, r => r.outputQty);
+  const unitMetrics = (data?.unitMetrics || []).filter(metric => unit === "All Units" || metric.unit === unit);
+  const sumUnitMetric = (select: (metric: ApiData["unitMetrics"][number]) => number | null): number | null =>
+    sumComplete(unitMetrics.map(select));
+  const unitHourlyTarget = sumUnitMetric(metric => metric.hourlyTarget);
+  const unitInputMinutes = sumUnitMetric(metric => metric.inputMinutes);
+  const unitProducedMinutes = sumUnitMetric(metric => metric.producedMinutes);
   const previousTarget = targetFor(previousRecords);
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
@@ -195,12 +215,11 @@ export default function ProductionDashboard() {
   const target = targetFor(records);
   const remaining = target === null ? null : target - achieved;
   const achievementRate = target && target > 0 ? achieved / target * 100 : null;
-  const hourlyTarget = records.length && records.every(r => typeof r.hourlyTarget === "number")
-    ? records.reduce((n,r)=>n+(r.hourlyTarget || 0),0) : null;
-  const inputTotal = records.reduce((n,r)=>n+(r.inputQty || 0),0);
-  const outputTotal = records.reduce((n,r)=>n+(r.outputQty || 0),0);
-  const inputKnown = records.some(r=>r.inputQty !== null);
-  const outputKnown = records.some(r=>r.outputQty !== null);
+  // Hourly target is displayed separately from job-filtered KPIs, using the validated unit-level nested-line sum.
+  const inputTotal = sumKnown(records, r => r.inputQty);
+  const outputTotal = sumKnown(records, r => r.outputQty);
+  const inputKnown = inputTotal !== null;
+  const outputKnown = outputTotal !== null;
 
 
   return <div className="dashboard-shell" style={{display:"flex",minHeight:"100vh"}}>
@@ -227,7 +246,7 @@ export default function ProductionDashboard() {
 
       <section className="panel filters">
         <div className="filter-field"><label><CalendarDays size={11} style={{display:"inline",marginRight:4}}/>Production Date</label><input type="date" value={date} max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka"}).format(new Date())} onChange={e=>setDate(e.target.value)}/></div>
-        <div className="filter-field"><label>Unit</label><select value={unit} onChange={e=>{setUnit(e.target.value);setSelectedLineKeys([])}}><option>All Units</option>{(data?.units || []).map(u=><option key={u}>{u}</option>)}</select></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">List uses lines found in the loaded 7-day history. No selection means all lines; a line with no ERP record on the selected date has no reported output.</div></div></details></div>
+        <div className="filter-field"><label>Unit</label><select value={unit} onChange={e=>{setUnit(e.target.value);setSelectedLineKeys([])}}><option>All Units</option>{(data?.units || []).filter(u => u !== "U-7").map(u=><option key={u}>{u}</option>)}</select></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">List uses lines found in the loaded 7-day history. No selection means all lines; a line with no ERP record on the selected date has no reported output.</div></div></details></div>
         <div className="filter-field"><label>Buyer</label><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option>All Buyers</option>{buyers.map(b=><option key={b}>{b}</option>)}</select></div>
         <div className="filter-field"><label>Job / Style Search</label><input value={jobSearch} onChange={e=>setJobSearch(e.target.value)} placeholder="Search job or style"/></div>
         <button className="refresh-btn" onClick={()=>void refresh()}><RefreshCw size={14}/> Refresh</button>
@@ -250,14 +269,24 @@ export default function ProductionDashboard() {
         </div>
       </section>
 
+      <section className="panel company-overview">
+        <div className="panel-head"><div><div className="panel-title">Unit Operations Summary</div><div className="panel-subtitle">{unit === "All Units" ? "U-1 to U-6 · selected production date" : unit + " · selected production date"} · ERP floor-level figures</div></div><span className="status-tag">UNIT-LEVEL</span></div>
+        <div className="overview-grid">
+          <MetricCard label="Hourly Target" value={unitHourlyTarget === null ? "—" : fmt(unitHourlyTarget)} note="Nested line.HRLY_TARGET · unit total only" icon={Activity}/>
+          <MetricCard label="Input Minutes" value={unitInputMinutes === null ? "—" : fmt(unitInputMinutes)} note="ERP floor INPUT_MIN" icon={Boxes}/>
+          <MetricCard label="Produced Minutes" value={unitProducedMinutes === null ? "—" : fmt(unitProducedMinutes)} note="ERP floor PRODUCED_MIN" icon={Clock3}/>
+        </div>
+        <div className="report-export-hint">These figures are unit-level totals and intentionally do not change with line, buyer, or job filters. Missing ERP values remain unavailable; no missing value is treated as zero. The nested HRLY_TARGET value is not attributed to individual lines.</div>
+      </section>
+
       <div className="kpi-grid">
         <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note="ERP DAY_TARGET · filtered records" icon={Target} tone="violet"/>
         <MetricCard label="Total Achieved" value={loading ? "…" : records.length ? fmt(achieved) : "—"} note={records.length ? `${records.length} job records in current filter` : "No ERP production records"} icon={CheckCircle2} tone="teal"/>
         <MetricCard label="Remaining Production" value={remaining === null ? "—" : remaining >= 0 ? fmt(remaining) : `Ahead ${fmt(Math.abs(remaining))}`} note={remaining === null ? "Target unavailable" : remaining >= 0 ? "Quantity remaining to target" : "Production above target"} icon={Clock3} tone="amber"/>
         <MetricCard label="Achievement Rate" value={achievementRate === null ? "—" : `${achievementRate.toFixed(1)}%`} note="Achieved ÷ Daily Target" icon={TrendingUp}/>
-        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="Combined ERP HRLY_TARGET" icon={Activity}/>
-        <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal) : "—"} note="ERP INPUT_QTY" icon={Boxes}/>
-        <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal) : "—"} note="ERP OUTPUT_QTY" icon={Factory}/>
+        <MetricCard label="Hourly Target" value="Unit-level above" note="Not attributed to individual lines or jobs" icon={Activity}/>
+        <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal ?? 0) : "—"} note={inputKnown ? "ERP INPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Boxes}/>
+        <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal ?? 0) : "—"} note={outputKnown ? "ERP OUTPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Factory}/>
       </div>
 
       <div className="content-grid">
