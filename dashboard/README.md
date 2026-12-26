@@ -106,3 +106,25 @@ The selected-floor object also contains an `inchrs` array. Summing its minute fi
 | U-2 | 353,484 | 353,280 | 166,177 | 166,176 |
 
 The U-1/U-2 `inchrs` Produced Minutes totals are each one minute above the floor value; U-2 `inchrs` Input Minutes is 204 above the floor value. The selected-floor summary is the only supplied aggregation layer that exactly matches the nested `line` sums for all three fields in both samples. The reason `gdata` differs from the selected-floor summary remains unverified.
+
+
+### Additional unit-sample validation (U-3 to U-6)
+
+The owner supplied one complete response sample for each of U-3, U-4, U-5, and U-6. The following figures reconcile between job-row sums and the selected-floor summary unless noted:
+
+| Unit | Job records | Lines | Daily Target | Input | Output | GWH | OTWH | Achieved | Floor HRLY_TARGET | gdata HRLY_TARGET |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| U-3 | 34 | 20 | 37,614 | 213,101 | 172,225 | 18,662 | 15,238 | 33,900 | 3,330 | 3,337 |
+| U-4 | 30 | 16 | 26,769 | 239,719 | 223,688 | 16,944 | 9,135 | 26,079 | 2,112 | 2,114 |
+| U-5 | 22 | 17 | 42,030 | 442,692 | 412,220 | 22,819 | 17,196 | 40,015 | 3,361 | 3,361 |
+| U-6 | 16 | 12 | 19,791 | 253,769 | 221,115 | 10,812 | 7,224 | 18,036 | 1,735 | 1,737 |
+
+For all four samples, job-row sums for Daily Target, Input, Output, GWH and OTWH reconcile with the selected-floor summary. Hourly production also reconciles with prods[].PROD_QTY in every checked row. Do not sum direct job-row HRLY_TARGET: those totals differ from the floor summary (U-3 5,305; U-4 2,652; U-5 3,550; U-6 2,176). Nested items[].line HRLY_TARGET sums match the floor summary in all four samples.
+
+For U-3 and U-6, nested items[].line Input/Produced Minutes also match the floor summary exactly. For U-4 and U-5, the same nested-line-to-floor match was observed, while gdata minute totals are lower than the floor summary (U-4 Input −7,620 and Produced −46,600; U-5 Input −3,840 and Produced −21,001, where differences are gdata minus floor). The gdata minute fields must not be substituted for floor-summary values.
+
+### Operational unit status
+
+U-7 is currently not operational, as confirmed by the project owner. The dashboard unit filter therefore excludes U-7 while retaining the ERP-provided list for the other units. This is a UI availability rule, not a deletion of ERP data or a change to the Telegram bot. If U-7 resumes operation, remove the exclusion in dashboard/components/production-dashboard.tsx.
+
+The supplied U-1 through U-6 files are one sample per unit. Their response date field did not establish the actual production date, so these checks do not prove behavior for every date or every ERP response.
