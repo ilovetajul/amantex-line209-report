@@ -204,7 +204,23 @@ It runs for dashboard changes on the configured feature branch and for pull requ
 2. Set up Node.js 20.
 3. Install dependencies.
 4. Run `npx tsc --noEmit`.
-5. Run `npm run build`.
+5. Run `npm test` (Node.js test runner with `tsx`).
+6. Run `npm run build`.
+
+### Automated ERP aggregation tests
+
+Test file: `tests/erp-aggregation.test.ts`.
+
+The tests cover:
+- Missing, empty and null ERP values remain unavailable (`null`), not zero.
+- Valid numeric strings and comma-formatted quantities are parsed.
+- Invalid and non-finite quantities are rejected.
+- Complete totals are summed only when every value is present and finite.
+- Unit-level metrics are mapped from floor summary fields.
+- Nested `HRLY_TARGET` is withheld when any nested value is missing.
+- GWH + OTWH achievement is available only when both components exist.
+
+The same tested `sumComplete` helper is used by the API's unit metric mapper, dashboard KPI totals and report-export totals. This keeps the missing-value rule consistent across the application.
 
 Latest verified run for the previous dashboard code:
 - Commit: `0de320ee733dba4c4f3f8781fdf40640e9934b0f`
@@ -212,7 +228,7 @@ Latest verified run for the previous dashboard code:
 - TypeScript check: success
 - Production build: success
 
-A successful CI build checks compilation and build output; it does not prove live ERP correctness, visual behavior on every device, or production deployment.
+A successful CI run checks TypeScript, the aggregation regression tests and build output; it does not prove live ERP correctness, visual behavior on every device, or production deployment.
 
 ## 10. Deployment
 
@@ -233,7 +249,7 @@ Continue development on the feature branch. Do not merge to `main` or deploy pro
 
 ## 12. Next tasks
 
-1. Add automated tests for the aggregation helpers and API mapping, including missing/null values and incomplete rows.
+1. Extend automated tests to cover full API response normalization and additional ERP edge cases.
 2. Validate `/api/production` against live ERP responses for multiple actual production dates.
 3. Investigate selected-floor versus `gdata` discrepancies for `HRLY_TARGET`, `INPUT_MIN` and `PRODUCED_MIN`.
 4. Confirm the correct ERP date parameter and actual production-date behavior.
