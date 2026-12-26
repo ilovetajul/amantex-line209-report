@@ -27,7 +27,9 @@ type RecordRow = {
 };
 type ApiData = {
   ok: boolean; date: string; fetchedAt: string; units: string[];
-  activeUnits: string[]; records: RecordRow[]; availableFields: string[];
+  activeUnits: string[];
+  unitMetrics: { unit: string; dailyTarget: number | null; hourlyTarget: number | null; inputMinutes: number | null; producedMinutes: number | null; achieved: number | null }[];
+  records: RecordRow[]; availableFields: string[];
   mappingStatus: Record<string, string>; error?: string;
 };
 
@@ -140,6 +142,14 @@ export default function ProductionDashboard() {
   const companyAchievementRate = companyTarget && companyTarget > 0 ? companyAchieved / companyTarget * 100 : null;
   const companyInput = sumKnown(companyRecords, r => r.inputQty);
   const companyOutput = sumKnown(companyRecords, r => r.outputQty);
+  const unitMetrics = (data?.unitMetrics || []).filter(metric => unit === "All Units" || metric.unit === unit);
+  const sumUnitMetric = (select: (metric: ApiData["unitMetrics"][number]) => number | null): number | null =>
+    unitMetrics.length > 0 && unitMetrics.every(metric => typeof select(metric) === "number")
+      ? unitMetrics.reduce((total, metric) => total + (select(metric) ?? 0), 0)
+      : null;
+  const unitHourlyTarget = sumUnitMetric(metric => metric.hourlyTarget);
+  const unitInputMinutes = sumUnitMetric(metric => metric.inputMinutes);
+  const unitProducedMinutes = sumUnitMetric(metric => metric.producedMinutes);
   const previousTarget = targetFor(previousRecords);
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
@@ -209,10 +219,7 @@ export default function ProductionDashboard() {
   const target = targetFor(records);
   const remaining = target === null ? null : target - achieved;
   const achievementRate = target && target > 0 ? achieved / target * 100 : null;
-  // HRLY_TARGET is available on job rows, but its aggregation scope does not
-  // reconcile with the floor/gdata summaries in the supplied ERP sample.
-  // Do not add job values into a dashboard total until ERP semantics are confirmed.
-  const hourlyTarget: number | null = null;
+  // Hourly target is displayed separately from job-filtered KPIs, using the validated unit-level nested-line sum.
   const inputTotal = sumKnown(records, r => r.inputQty);
   const outputTotal = sumKnown(records, r => r.outputQty);
   const inputKnown = inputTotal !== null;
@@ -266,12 +273,22 @@ export default function ProductionDashboard() {
         </div>
       </section>
 
+      <section className="panel company-overview">
+        <div className="panel-head"><div><div className="panel-title">Unit Operations Summary</div><div className="panel-subtitle">{unit === "All Units" ? "U-1 to U-6 · selected production date" : unit + " · selected production date"} · ERP floor-level figures</div></div><span className="status-tag">UNIT-LEVEL</span></div>
+        <div className="overview-grid">
+          <MetricCard label="Hourly Target" value={unitHourlyTarget === null ? "—" : fmt(unitHourlyTarget)} note="Nested line.HRLY_TARGET · unit total only" icon={Activity}/>
+          <MetricCard label="Input Minutes" value={unitInputMinutes === null ? "—" : fmt(unitInputMinutes)} note="ERP floor INPUT_MIN" icon={Boxes}/>
+          <MetricCard label="Produced Minutes" value={unitProducedMinutes === null ? "—" : fmt(unitProducedMinutes)} note="ERP floor PRODUCED_MIN" icon={Clock3}/>
+        </div>
+        <div className="report-export-hint">These figures are unit-level totals and intentionally do not change with line, buyer, or job filters. Missing ERP values remain unavailable; no missing value is treated as zero. The nested HRLY_TARGET value is not attributed to individual lines.</div>
+      </section>
+
       <div className="kpi-grid">
         <MetricCard label="Daily Target" value={target === null ? "—" : fmt(target)} note="ERP DAY_TARGET · filtered records" icon={Target} tone="violet"/>
         <MetricCard label="Total Achieved" value={loading ? "…" : records.length ? fmt(achieved) : "—"} note={records.length ? `${records.length} job records in current filter` : "No ERP production records"} icon={CheckCircle2} tone="teal"/>
         <MetricCard label="Remaining Production" value={remaining === null ? "—" : remaining >= 0 ? fmt(remaining) : `Ahead ${fmt(Math.abs(remaining))}`} note={remaining === null ? "Target unavailable" : remaining >= 0 ? "Quantity remaining to target" : "Production above target"} icon={Clock3} tone="amber"/>
         <MetricCard label="Achievement Rate" value={achievementRate === null ? "—" : `${achievementRate.toFixed(1)}%`} note="Achieved ÷ Daily Target" icon={TrendingUp}/>
-        <MetricCard label="Hourly Target" value={hourlyTarget === null ? "—" : fmt(hourlyTarget)} note="ERP HRLY_TARGET aggregation not yet verified" icon={Activity}/>
+        <MetricCard label="Hourly Target" value="Unit-level above" note="Not attributed to individual lines or jobs" icon={Activity}/>
         <MetricCard label="Input Quantity" value={inputKnown ? fmt(inputTotal ?? 0) : "—"} note={inputKnown ? "ERP INPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Boxes}/>
         <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal ?? 0) : "—"} note={outputKnown ? "ERP OUTPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Factory}/>
       </div>
