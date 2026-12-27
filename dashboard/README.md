@@ -156,7 +156,9 @@ The `tdata` object contains larger totals and has not been independently confirm
 
 ### Date limitation
 
-The supplied sample response date field was `0001-01-01T00:00:00`, so the actual production date was not established from those files. The samples validate field relationships in those snapshots only; they do not prove all dates behave the same way. Live date-specific validation remains required.
+The supplied U-1 to U-6 response files have `RF_CALENDAR_DATE = 0001-01-01T00:00:00`, so their response payloads do not identify the actual production date. An earlier live schema capture records a request using `pRF_CALENDAR_DATE=2026-12-23T17:17:07.316Z`, matching that capture's timestamp, but its returned `RF_CALENDAR_DATE` is still the year-0001 placeholder. This does not prove which production date ERP selected.
+
+The current API route sends the selected date at `12:00:00.000Z`. That serialization remains unverified; do not change it based on assumptions. Confirm the behavior with at least two controlled requests for different selected dates and compare the returned job rows and totals with the ERP board for those same dates. Until then, the API's `date` field represents the requested date, not an independently verified date from ERP.
 
 ## 6. Unit availability: U-7
 
