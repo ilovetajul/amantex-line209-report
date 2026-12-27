@@ -30,7 +30,7 @@ type RecordRow = {
   efficiency: number | null; apm: string | null;
 };
 type ApiData = {
-  ok: boolean; date: string; fetchedAt: string; units: string[];
+  ok: boolean; date: string; dateVerification: "requested_unverified"; fetchedAt: string; units: string[];
   activeUnits: string[];
   unitMetrics: { unit: string; dailyTarget: number | null; hourlyTarget: number | null; inputMinutes: number | null; producedMinutes: number | null; achieved: number | null }[];
   records: RecordRow[]; availableFields: string[];
@@ -261,6 +261,7 @@ export default function ProductionDashboard() {
       </section>
 
       {error && <div className="notice error-notice"><AlertCircle size={16}/><span><strong>ERP connection issue:</strong> {error}</span></div>}
+      {!error && data?.dateVerification === "requested_unverified" && <div className="notice"><AlertCircle size={16}/><span><strong>Date verification pending:</strong> {date} is the date requested from ERP. The returned ERP payload does not independently confirm its production date; compare the totals with the ERP board before treating this date as verified.</span></div>}
       {!loading && !error && data && data.records.length === 0 && <div className="notice"><AlertCircle size={16}/><span><strong>No production data:</strong> ERP returned no production records for {date}. This may be a holiday or a non-production day; zero production is not assumed.</span></div>}
       <div className="notice"><AlertCircle size={16}/><span><strong>Responsibility view:</strong> Select a Unit to review unit-wide performance, or choose multiple production lines to see their combined results. Line responsibility is selected manually; no APM or Line Chief assignment is assumed from ERP.</span></div>
 
