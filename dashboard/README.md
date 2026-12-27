@@ -350,3 +350,7 @@ Continue development on the feature branch. Do not merge to `main` or deploy pro
 - Document the exact units, dates and samples used for every data validation claim.
 - Never commit tokens, passwords, cookies or secrets.
 - Do not merge or deploy production without explicit approval.
+
+### Production-date validation tests
+
+The shared date helper in `lib/production-date.ts` validates real calendar dates and derives the default date in the `Asia/Dhaka` timezone. Regression coverage is in `tests/production-date.test.ts`, including leap days and UTC-to-Dhaka day-boundary behavior. This validates local date handling only; it does not prove which date the ERP endpoint applies to its request parameter.
