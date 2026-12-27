@@ -21,6 +21,14 @@ function asList(payload: unknown, keys: string[]): JsonObject[] {
   throw new Error("ERP returned an unexpected response format.");
 }
 
+export function getErpFloorIds(floorsPayload: unknown): string[] {
+  const floors = asList(floorsPayload, ["data", "obList", "items", "rows"]);
+  return floors
+    .map((floor) => floor.HR_PROD_FLR_ID)
+    .filter((id) => id !== null && id !== undefined)
+    .map(String);
+}
+
 function qty(value: unknown): number {
   if (value === null || value === undefined || value === "") return 0;
   const parsed = typeof value === "number" ? value : Number(String(value).replace(/,/g, "").trim());
@@ -121,7 +129,7 @@ export function normalizeProductionResponse(
   return {
     ok: true as const,
     date,
-    fetchedAt: null as string | null,
+    fetchedAt: new Date().toISOString(),
     units,
     activeUnits: unitMetrics.map((metric) => metric.unit).sort(),
     unitMetrics,
