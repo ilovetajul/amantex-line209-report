@@ -129,6 +129,9 @@ export function normalizeProductionResponse(
   return {
     ok: true as const,
     date,
+    // The ERP payload's RF_CALENDAR_DATE is a year-0001 placeholder in supplied captures.
+    // Keep the requested date explicit; do not claim the ERP independently confirmed it.
+    dateVerification: "requested_unverified" as const,
     fetchedAt: new Date().toISOString(),
     units,
     activeUnits: unitMetrics.map((metric) => metric.unit).sort(),
