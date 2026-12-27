@@ -65,7 +65,7 @@ export default function ProductionDashboard() {
   const [previous, setPrevious] = useState<ApiData | null>(null);
   const [lastWeek, setLastWeek] = useState<ApiData | null>(null);
   const [weekHistory, setWeekHistory] = useState<ApiData[]>([]);
-  const [unit, setUnit] = useState("All Units");
+  const [selectedUnits, setSelectedUnits] = useState<string[]>([]);
   const [selectedLineKeys, setSelectedLineKeys] = useState<string[]>([]);
   const [responsibilityId, setResponsibilityId] = useState("");
   const [buyer, setBuyer] = useState("All Buyers");
@@ -112,18 +112,20 @@ export default function ProductionDashboard() {
   const records = useMemo(() => {
     const rows = data?.records || [];
     return rows.filter((r) =>
-      (unit === "All Units" || r.unit === unit) &&
+      (selectedUnits.length === 0 || selectedUnits.includes(r.unit)) &&
       (selectedLineKeys.length === 0 || selectedLineKeys.includes(r.unit + "::" + r.line)) &&
       (buyer === "All Buyers" || r.buyer === buyer) &&
-      (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
+      (!selectedResponsibility || matchesResponsibility(selectedResponsibility, r.unit, r.line)) &&
+    (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
     );
-  }, [data, unit, selectedLineKeys, responsibilityId, buyer, jobSearch]);
+  }, [data, selectedUnits, selectedLineKeys, responsibilityId, buyer, jobSearch]);
 
   const sum = (rows: RecordRow[]) => rows.reduce((total, row) => total + row.achieved, 0);
   const applyFilters = (rows: RecordRow[]) => rows.filter((r) =>
-    (unit === "All Units" || r.unit === unit) &&
+    (selectedUnits.length === 0 || selectedUnits.includes(r.unit)) &&
     (selectedLineKeys.length === 0 || selectedLineKeys.includes(r.unit + "::" + r.line)) &&
     (buyer === "All Buyers" || r.buyer === buyer) &&
+    (!selectedResponsibility || matchesResponsibility(selectedResponsibility, r.unit, r.line)) &&
     (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
   );
   const achieved = sum(records);
@@ -143,7 +145,7 @@ export default function ProductionDashboard() {
   const companyAchievementRate = companyTarget && companyTarget > 0 ? companyAchieved / companyTarget * 100 : null;
   const companyInput = sumKnown(companyRecords, r => r.inputQty);
   const companyOutput = sumKnown(companyRecords, r => r.outputQty);
-  const unitMetrics = (data?.unitMetrics || []).filter(metric => unit === "All Units" || metric.unit === unit);
+  const unitMetrics = (data?.unitMetrics || []).filter(metric => selectedUnits.length === 0 || selectedUnits.includes(metric.unit));
   const sumUnitMetric = (select: (metric: ApiData["unitMetrics"][number]) => number | null): number | null =>
     sumComplete(unitMetrics.map(select));
   const unitHourlyTarget = sumUnitMetric(metric => metric.hourlyTarget);
@@ -153,8 +155,10 @@ export default function ProductionDashboard() {
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
   const totalOtwh = records.reduce((n,r)=>n+r.otwh,0);
-  const lineOptions = [...new Map(weekHistory.flatMap(day => day.records || []).filter(r => unit === "All Units" || r.unit === unit).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
+  const lineOptions = [...new Map(weekHistory.flatMap(day => day.records || []).filter(r => selectedUnits.length === 0 || selectedUnits.includes(r.unit)).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
   const selectedLineLabel = selectedLineKeys.length ? lineOptions.filter(option => selectedLineKeys.includes(option.key)).map(option => option.label).join(", ") : "All Lines";
+  const selectedUnitLabel = selectedUnits.length ? selectedUnits.join(", ") : "All Units";
+  const selectedResponsibility = (responsibilityGroups as ResponsibilityGroup[]).find(group => group.id === responsibilityId);
   const buyers = [...new Set((data?.records || []).map(r=>r.buyer).filter(Boolean))].sort();
   const hourlyMap = new Map<string, number>();
   records.forEach(r => r.hourly.forEach(h => {
@@ -249,7 +253,7 @@ export default function ProductionDashboard() {
 
       <section className="panel filters">
         <div className="filter-field"><label><CalendarDays size={11} style={{display:"inline",marginRight:4}}/>Production Date</label><input type="date" value={date} max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka"}).format(new Date())} onChange={e=>setDate(e.target.value)}/></div>
-        <div className="filter-field"><label>Unit</label><select value={unit} onChange={e=>{setUnit(e.target.value);setSelectedLineKeys([])}}><option>All Units</option>{(data?.units || []).filter(u => u !== "U-7").map(u=><option key={u}>{u}</option>)}</select></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">List uses lines found in the loaded 7-day history. No selection means all lines; a line with no ERP record on the selected date has no reported output.</div></div></details></div>
+        <div className="filter-field line-filter"><label>Units · Multi-select</label><details className="line-picker"><summary>{selectedUnits.length === 0 ? "All active units" : selectedUnits.length + " units selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>{setSelectedUnits((data?.units || []).filter(u=>u!=="U-7"));setSelectedLineKeys([])}}>Select all</button><button type="button" onClick={()=>{setSelectedUnits([]);setSelectedLineKeys([])}}>Clear selection</button></div><div className="line-picker-list">{(data?.units || []).filter(u=>u!=="U-7").map(option=><label key={option} className="line-option"><input type="checkbox" checked={selectedUnits.includes(option)} onChange={e=>{setSelectedUnits(current=>e.target.checked?[...current,option]:current.filter(value=>value!==option));setSelectedLineKeys([])}}/><span>{option}</span></label>)}</div><div className="line-picker-hint">Choose one or more active units. No selection means all active units.</div></div></details></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">List uses lines found in the loaded 7-day history. No selection means all lines; a line with no ERP record on the selected date has no reported output.</div></div></details></div>
         <div className="filter-field"><label>Manager / APM / Line Chief</label><select value={responsibilityId} onChange={e=>setResponsibilityId(e.target.value)}><option value="">All Responsibilities</option>{(responsibilityGroups as ResponsibilityGroup[]).map(group=><option key={group.id} value={group.id}>{responsibilityLabel(group)}</option>)}</select>{responsibilityGroups.length===0 && <small className="muted">No assignments configured yet.</small>}</div>\n        <div className="filter-field"><label>Buyer</label><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option>All Buyers</option>{buyers.map(b=><option key={b}>{b}</option>)}</select></div>
         <div className="filter-field"><label>Job / Style Search</label><input value={jobSearch} onChange={e=>setJobSearch(e.target.value)} placeholder="Search job or style"/></div>
         <button className="refresh-btn" onClick={()=>void refresh()}><RefreshCw size={14}/> Refresh</button>
@@ -273,7 +277,7 @@ export default function ProductionDashboard() {
       </section>
 
       <section className="panel company-overview">
-        <div className="panel-head"><div><div className="panel-title">Unit Operations Summary</div><div className="panel-subtitle">{unit === "All Units" ? "U-1 to U-6 · selected production date" : unit + " · selected production date"} · ERP floor-level figures</div></div><span className="status-tag">UNIT-LEVEL</span></div>
+        <div className="panel-head"><div><div className="panel-title">Unit Operations Summary</div><div className="panel-subtitle">{selectedUnitLabel + " · selected production date"} · ERP floor-level figures</div></div><span className="status-tag">UNIT-LEVEL</span></div>
         <div className="overview-grid">
           <MetricCard label="Hourly Target" value={unitHourlyTarget === null ? "—" : fmt(unitHourlyTarget)} note="Nested line.HRLY_TARGET · unit total only" icon={Activity}/>
           <MetricCard label="Input Minutes" value={unitInputMinutes === null ? "—" : fmt(unitInputMinutes)} note="ERP floor INPUT_MIN" icon={Boxes}/>
@@ -343,7 +347,7 @@ export default function ProductionDashboard() {
         </section>
       </div>
 
-      <ReportExport date={date} unit={unit} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} />
+      <ReportExport date={date} unit={selectedUnitLabel} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} />
 
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><span className="status-tag">{records.length} RECORDS</span></div>
