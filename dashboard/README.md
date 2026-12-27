@@ -182,30 +182,37 @@ The configuration starts empty intentionally. Do not invent staff names or line 
     "id": "manager-u1",
     "role": "manager",
     "name": "Confirmed manager name",
-    "unit": "U-1",
+    "units": ["U-1"],
     "lines": []
   },
   {
-    "id": "apm-u1-group-a",
+    "id": "apm-multi-unit",
     "role": "apm",
     "name": "Confirmed APM name",
-    "unit": "U-1",
-    "lines": ["101", "102", "103"]
+    "units": ["U-1", "U-2"],
+    "lines": [
+      { "unit": "U-1", "line": "101" },
+      { "unit": "U-1", "line": "102" },
+      { "unit": "U-2", "line": "201" }
+    ]
   },
   {
     "id": "line-chief-u1-group-a",
     "role": "line-chief",
     "name": "Confirmed Line Chief name",
-    "unit": "U-1",
-    "lines": ["101", "102"]
+    "units": ["U-1"],
+    "lines": [
+      { "unit": "U-1", "line": "101" },
+      { "unit": "U-1", "line": "102" }
+    ]
   }
 ]
 ```
 
 Rules:
-- A manager with an empty `lines` array covers the whole assigned unit.
-- APM and Line Chief entries must list their explicitly assigned lines.
-- A group can only match records from its configured unit.
+- A manager with an empty `lines` array covers every line in the listed unit(s).
+- APM and Line Chief entries must list their explicitly assigned unit/line pairs.
+- A responsibility group can span multiple units, but each listed line is tied to its unit so line numbers cannot accidentally match across units.
 - The filter narrows the current report; it does not create ERP assignments or send notifications.
 - Keep the list empty until the actual names, unit and line responsibilities are confirmed.
 
