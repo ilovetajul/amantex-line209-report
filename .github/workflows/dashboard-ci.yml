@@ -6,10 +6,14 @@ on:
       - fix/priority-1-erp-aggregation-validation
     paths:
       - "dashboard/**"
+      - "report.py"
+      - "tests/test_report_line_selector.py"
       - ".github/workflows/dashboard-ci.yml"
   pull_request:
     paths:
       - "dashboard/**"
+      - "report.py"
+      - "tests/test_report_line_selector.py"
       - ".github/workflows/dashboard-ci.yml"
 
 permissions:
