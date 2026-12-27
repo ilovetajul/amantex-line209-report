@@ -136,7 +136,7 @@ test("excludes U-7 from unit metrics and line/job records", () => {
 
 test("preserves missing optional input and output quantities as null", () => {
   const { floors, board } = sample();
-  const mutableBoard = structuredClone(board);
+  const mutableBoard: any = structuredClone(board);
   mutableBoard.obList[0].items[0].INPUT_QTY = null;
   mutableBoard.obList[0].items[0].OUTPUT_QTY = "";
   const result = normalizeProductionResponse(date, floors, mutableBoard);
