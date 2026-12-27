@@ -298,13 +298,15 @@ The tests cover:
 
 The same tested `sumComplete` helper is used by the API's unit metric mapper, dashboard KPI totals and report-export totals. This keeps the missing-value rule consistent across the application.
 
-Latest verified CI run after multi-unit selection and cross-unit responsibility mapping were added:
-- Tested commit: `013da5ea88d9ec1c7d0dc63073c7172bad6ff97b`
-- Run: [Dashboard CI #104](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52078471557)
+Latest verified CI run:
+- Tested commit: `6e6a4174869dfbad0e39877e1ead095285a2a57f`
+- Run: [Dashboard CI #113](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52082370459)
 - TypeScript check: success
-- Node.js tests: success (24 tests: 7 aggregation, 8 API normalization, 5 responsibility mapping, 4 filter selection)
-- Python Telegram Line 209 selector guard: success (1 test)
+- ERP aggregation and supplied-sample regression test step: success
+- Python Telegram Line 209 selector regression guard: success
 - Next.js production build: success
+
+Earlier CI #104 is retained as historical evidence; CI #113 is the latest verified run. The CI result does not verify the live ERP selected-date parameter, live Telegram delivery, or production deployment.
 
 The workflow uses the committed `package-lock.json` with `npm ci`. The latest workflow-only change restricts its token permissions back to read-only; it does not change application code.
 
