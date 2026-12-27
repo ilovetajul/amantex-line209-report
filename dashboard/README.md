@@ -125,6 +125,30 @@ For these six supplied samples:
 - Nested `items[].line.HRLY_TARGET` sums matched the floor values for all six samples.
 - Nested `items[].line.INPUT_MIN` and `PRODUCED_MIN` sums also matched the floor summary in all six samples.
 
+
+### Additional two-date U-1 validation (2026-12-24 and 2026-12-26)
+
+The project owner supplied two full U-1 response captures. Their filenames identify the requested dates, but the ERP response fields `obList[0].RF_CALENDAR_DATE`, `gdata.RF_CALENDAR_DATE` and `tdata.RF_CALENDAR_DATE` all contain `0001-01-01T00:00:00`. Therefore these samples allow cross-layer aggregation checks for two different requested captures, but they do **not** prove that ERP honored the requested date.
+
+| Capture filename date | Job rows | Floor Daily Target | Job Daily Target sum | Input Qty sum | Output Qty sum | GWH + OTWH | Floor Input Minutes | Nested line Input Minutes | Floor Produced Minutes | Nested line Produced Minutes | gdata Produced Minutes |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 2026-12-24 | 23 | 31,863 | 31,863 | 248,361 | 218,983 | 30,021 | 432,900 | 432,900 | 264,680 | 264,680 | 262,063 |
+| 2026-12-26 | 28 | 32,554 | 32,554 | 239,587 | 203,385 | 31,026 | 454,650 | 454,650 | 280,212 | 280,212 | 280,213 |
+
+Findings:
+- For both captures, job-level Daily Target, Input Qty, Output Qty, GWH and OTWH totals reconcile with the selected-floor values where the corresponding floor fields exist.
+- For both captures, nested `items[].line.INPUT_MIN` and `items[].line.PRODUCED_MIN` sums reconcile exactly with the selected-floor summary.
+- The `gdata.PRODUCED_MIN` value does not reconcile: it is 2,617 lower than the floor on the 24 December capture and 1 higher on the 26 December capture. The dashboard should continue using the selected-floor `PRODUCED_MIN` for the unit metric, not silently replace it with `gdata`.
+- H1–H13 `HR`, `INSP` and `DP` totals match the selected-floor `gdata` values in both captures.
+- The top-level `tdata` values are much larger than the U-1 floor values and their aggregation scope is still not established. Do not treat them as U-1 totals.
+- `HR_PROD_LINE_ID` and `LINE_CODE` inside the nested `line` objects are zero/null in these responses, so nested operational-minute values remain unit-level only.
+
+Automated regression coverage for these supplied sample values is in `tests/erp-live-sample-regression.test.ts`. These tests lock in the observed cross-layer relationships and known `gdata` discrepancy; they do not simulate a live ERP request or validate the date parameter.
+
+### Date parameter status
+
+The route currently sends `pRF_CALENDAR_DATE=${date}T12:00:00.000Z`. The two supplied payloads do not contain a usable returned calendar date, so this request format remains **unverified**. Do not change it to another timezone or timestamp format without a controlled comparison against the ERP board for the same selected dates. A conclusive date test still requires either a response field that reflects the selected date or independently captured board evidence for each request.
+
 ### Selected-floor summary versus gdata
 
 Some selected-floor values differ from `gdata`. The difference is not explained by the supplied evidence, so do not silently substitute one aggregation layer for another.
