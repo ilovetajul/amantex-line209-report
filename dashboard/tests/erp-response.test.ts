@@ -146,7 +146,7 @@ test("preserves missing optional input and output quantities as null", () => {
 
 test("rejects invalid numeric values rather than returning corrupted quantities", () => {
   const { floors, board } = sample();
-  const mutableBoard = structuredClone(board);
+  const mutableBoard: any = structuredClone(board);
   mutableBoard.obList[0].items[0].INPUT_QTY = "not-numeric";
   assert.throws(
     () => normalizeProductionResponse(date, floors, mutableBoard),
