@@ -184,6 +184,8 @@ The supplied U-1 to U-6 response files have `RF_CALENDAR_DATE = 0001-01-01T00:00
 
 The current API route sends the selected date at `12:00:00.000Z`. That serialization remains unverified; do not change it based on assumptions. Confirm the behavior with at least two controlled requests for different selected dates and compare the returned job rows and totals with the ERP board for those same dates. Until then, the API's `date` field represents the requested date, not an independently verified date from ERP.
 
+The API response now includes `dateVerification: "requested_unverified"`, and the dashboard displays a visible warning while this status is present. This is deliberate: the selected/requested date is shown for traceability, but the UI must not imply that ERP independently confirmed it. Remove or revise this warning only after controlled same-date board/API comparisons establish the ERP date behavior.
+
 ## 6. Unit availability: U-7
 
 The project owner confirmed U-7 is currently not operational. The dashboard excludes U-7 from active unit metrics and displayed production records. This is a dashboard rule only; it does not delete ERP data or change the Telegram bot.
