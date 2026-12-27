@@ -231,12 +231,12 @@ The tests cover:
 
 The same tested `sumComplete` helper is used by the API's unit metric mapper, dashboard KPI totals and report-export totals. This keeps the missing-value rule consistent across the application.
 
-Latest verified run after adding aggregation regression tests:
-- Commit: `b15e786f88e40441fd03a1a64e350dee453e5eb5`
-- Run: [Dashboard CI](https://github.com/ilovetajul/amantex-line209-report/actions/runs/51967774331)
+Latest verified CI run including API response normalization tests:
+- Tested code commit: `5f99d388f3b8958100cb9adafedbd644a1230094`
+- Run: [Dashboard CI #57](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52067363662)
 - TypeScript check: success
-- ERP aggregation tests: success (7 tests)
-- Production build: success
+- ERP aggregation and API normalization tests: success (15 tests total)
+- Next.js production build: success
 
 A successful CI run checks TypeScript, the aggregation regression tests and build output; it does not prove live ERP correctness, visual behavior on every device, or production deployment.
 
