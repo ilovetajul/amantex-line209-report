@@ -10,6 +10,8 @@ import { Bar, Line } from "react-chartjs-2";
 import ProductionAlerts from "@/components/production-alerts";
 import { sumComplete } from "@/lib/erp-aggregation";
 import ReportExport from "@/components/report-export";
+import responsibilityGroups from "@/config/responsibility-mapping.json";
+import { matchesResponsibility, responsibilityLabel, type ResponsibilityGroup } from "@/lib/responsibility-mapping";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
   LineElement, Tooltip, Legend, Filler
@@ -65,6 +67,7 @@ export default function ProductionDashboard() {
   const [weekHistory, setWeekHistory] = useState<ApiData[]>([]);
   const [unit, setUnit] = useState("All Units");
   const [selectedLineKeys, setSelectedLineKeys] = useState<string[]>([]);
+  const [responsibilityId, setResponsibilityId] = useState("");
   const [buyer, setBuyer] = useState("All Buyers");
   const [jobSearch, setJobSearch] = useState("");
   const [loading, setLoading] = useState(true);
@@ -247,7 +250,7 @@ export default function ProductionDashboard() {
       <section className="panel filters">
         <div className="filter-field"><label><CalendarDays size={11} style={{display:"inline",marginRight:4}}/>Production Date</label><input type="date" value={date} max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka"}).format(new Date())} onChange={e=>setDate(e.target.value)}/></div>
         <div className="filter-field"><label>Unit</label><select value={unit} onChange={e=>{setUnit(e.target.value);setSelectedLineKeys([])}}><option>All Units</option>{(data?.units || []).filter(u => u !== "U-7").map(u=><option key={u}>{u}</option>)}</select></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">List uses lines found in the loaded 7-day history. No selection means all lines; a line with no ERP record on the selected date has no reported output.</div></div></details></div>
-        <div className="filter-field"><label>Buyer</label><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option>All Buyers</option>{buyers.map(b=><option key={b}>{b}</option>)}</select></div>
+        <div className="filter-field"><label>Manager / APM / Line Chief</label><select value={responsibilityId} onChange={e=>setResponsibilityId(e.target.value)}><option value="">All Responsibilities</option>{(responsibilityGroups as ResponsibilityGroup[]).map(group=><option key={group.id} value={group.id}>{responsibilityLabel(group)}</option>)}</select>{responsibilityGroups.length===0 && <small className="muted">No assignments configured yet.</small>}</div>\n        <div className="filter-field"><label>Buyer</label><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option>All Buyers</option>{buyers.map(b=><option key={b}>{b}</option>)}</select></div>
         <div className="filter-field"><label>Job / Style Search</label><input value={jobSearch} onChange={e=>setJobSearch(e.target.value)} placeholder="Search job or style"/></div>
         <button className="refresh-btn" onClick={()=>void refresh()}><RefreshCw size={14}/> Refresh</button>
       </section>
