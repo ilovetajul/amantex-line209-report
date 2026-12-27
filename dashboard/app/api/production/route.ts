@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { normalizeProductionResponse } from "@/lib/erp-response";
+import { getErpFloorIds, normalizeProductionResponse } from "@/lib/erp-response";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -41,9 +41,7 @@ export async function GET(request: NextRequest) {
   try {
     const date = validDate(request.nextUrl.searchParams.get("date"));
     const floorsPayload = await getJson("/api/common/GetSewingFloorData");
-    const floors = asList(floorsPayload, ["data", "obList", "items", "rows"]);
-    const floorIds = floors.map((floor) => floor.HR_PROD_FLR_ID).filter((id) => id !== null && id !== undefined).map(String);
-    const units = [...new Set(floors.map((floor) => String(floor.FLOOR_CODE || "")).filter((unit) => unit && !INACTIVE_UNITS.has(unit)))].sort();
+    const floorIds = getErpFloorIds(floorsPayload);
     if (!floorIds.length) throw new Error("ERP did not return any production unit IDs.");
 
     const boardPayload = await getJson("/api/ie/GmtIeTarget/GetDataForTargetSettingBoard", {
