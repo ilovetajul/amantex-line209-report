@@ -255,7 +255,8 @@ The test suite covers both the pure aggregation helpers and the API response nor
 
 Test files:
 - `tests/erp-aggregation.test.ts` — numeric parsing, complete totals, and floor-level metric mapping.
-- `tests/erp-response.test.ts` — ERP response envelopes, floor IDs, unit/line/job normalization, U-7 exclusion, hourly production, missing optional quantities, invalid numeric values, and empty job-row responses.\n- `tests/responsibility-mapping.test.ts` — manager, APM and Line Chief responsibility matching.
+- `tests/erp-response.test.ts` — ERP response envelopes, floor IDs, unit/line/job normalization, U-7 exclusion, hourly production, missing optional quantities, invalid numeric values, and empty job-row responses.\n- `tests/responsibility-mapping.test.ts` — manager, APM and Line Chief matching, including assignments spanning multiple units.
+- `tests/filter-selection.test.ts` — multi-unit selection and unit-scoped multi-line selection.
 
 The API route delegates response transformation to `lib/erp-response.ts`. This keeps the transformation logic independent of Next.js request/response objects, so it can be tested with representative ERP payloads without calling the live ERP.
 
@@ -273,11 +274,11 @@ The tests cover:
 
 The same tested `sumComplete` helper is used by the API's unit metric mapper, dashboard KPI totals and report-export totals. This keeps the missing-value rule consistent across the application.
 
-Latest verified CI run after the responsibility filter, lockfile and Telegram Line 209 regression guard were added:
-- Tested commit: `4590dc17838eb372cadfecccbe049a402590e2ad`
-- Run: [Dashboard CI #81](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52072626971)
+Latest verified CI run after multi-unit selection and cross-unit responsibility mapping were added:
+- Tested commit: `013da5ea88d9ec1c7d0dc63073c7172bad6ff97b`
+- Run: [Dashboard CI #104](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52078471557)
 - TypeScript check: success
-- Node.js tests: success (20 tests: 7 aggregation, 8 API normalization, 5 responsibility mapping)
+- Node.js tests: success (24 tests: 7 aggregation, 8 API normalization, 5 responsibility mapping, 4 filter selection)
 - Python Telegram Line 209 selector guard: success (1 test)
 - Next.js production build: success
 
@@ -304,14 +305,12 @@ Continue development on the feature branch. Do not merge to `main` or deploy pro
 
 ## 12. Next tasks
 
-1. Run the expanded API response normalization suite in GitHub Actions and fix any failures.
-2. Validate `/api/production` against live ERP responses for multiple actual production dates.
+1. Validate `/api/production` against live ERP responses for at least two actual production dates.
+2. Confirm the correct ERP date parameter and actual production-date behavior.
 3. Investigate selected-floor versus `gdata` discrepancies for `HRLY_TARGET`, `INPUT_MIN` and `PRODUCED_MIN`.
-4. Confirm the correct ERP date parameter and actual production-date behavior.
-5. Add `package-lock.json` and use reproducible dependency installation.
-6. Implement an owner-approved APM/Line Chief mapping.
-7. Perform visual and functional regression checks on the preview when a no-cost deployment route is available.
-8. Recheck the Telegram bot and scheduled workflow after any shared repository/configuration changes.
+4. Populate Manager/APM/Line Chief names and unit/line assignments only after the project owner supplies the confirmed roster.
+5. Perform visual and functional regression checks on the updated UI without starting a paid or credit-consuming deploy.
+6. Recheck the Telegram bot and scheduled workflow after any shared repository/configuration changes.
 
 ## 13. Maintenance rules
 
