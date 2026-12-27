@@ -186,6 +186,8 @@ The current API route sends the selected date at `12:00:00.000Z`. That serializa
 
 The API response now includes `dateVerification: "requested_unverified"`, and the dashboard displays a visible warning while this status is present. This is deliberate: the selected/requested date is shown for traceability, but the UI must not imply that ERP independently confirmed it. Remove or revise this warning only after controlled same-date board/API comparisons establish the ERP date behavior.
 
+The project owner supplied mobile ERP board screenshots with U-1 selected for 24 December 2026 and 26 December 2026. These confirm that the board UI displayed those selected dates. They do not expose the underlying request parameters or a machine-readable totals breakdown sufficient to prove that the supplied API JSON is the exact response for each screenshot. Keep the API date-verification warning until those values can be reconciled numerically or a request/response capture is provided.
+
 ## 6. Unit availability: U-7
 
 The project owner confirmed U-7 is currently not operational. The dashboard excludes U-7 from active unit metrics and displayed production records. This is a dashboard rule only; it does not delete ERP data or change the Telegram bot.
