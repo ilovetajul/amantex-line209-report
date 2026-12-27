@@ -209,6 +209,15 @@ It runs for dashboard changes on the configured feature branch and for pull requ
 
 ### Automated ERP aggregation tests
 
+The test suite covers both the pure aggregation helpers and the API response normalization layer.
+
+Test files:
+- `tests/erp-aggregation.test.ts` — numeric parsing, complete totals, and floor-level metric mapping.
+- `tests/erp-response.test.ts` — ERP response envelopes, floor IDs, unit/line/job normalization, U-7 exclusion, hourly production, missing optional quantities, invalid numeric values, and empty job-row responses.
+
+The API route delegates response transformation to `lib/erp-response.ts`. This keeps the transformation logic independent of Next.js request/response objects, so it can be tested with representative ERP payloads without calling the live ERP.
+
+
 Test file: `tests/erp-aggregation.test.ts`.
 
 The tests cover:
@@ -250,7 +259,7 @@ Continue development on the feature branch. Do not merge to `main` or deploy pro
 
 ## 12. Next tasks
 
-1. Extend automated tests to cover full API response normalization and additional ERP edge cases.
+1. Run the expanded API response normalization suite in GitHub Actions and fix any failures.
 2. Validate `/api/production` against live ERP responses for multiple actual production dates.
 3. Investigate selected-floor versus `gdata` discrepancies for `HRLY_TARGET`, `INPUT_MIN` and `PRODUCED_MIN`.
 4. Confirm the correct ERP date parameter and actual production-date behavior.
