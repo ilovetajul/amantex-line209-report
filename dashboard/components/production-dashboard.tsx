@@ -12,6 +12,7 @@ import { sumComplete } from "@/lib/erp-aggregation";
 import ReportExport from "@/components/report-export";
 import responsibilityGroups from "@/config/responsibility-mapping.json";
 import { matchesResponsibility, responsibilityLabel, type ResponsibilityGroup } from "@/lib/responsibility-mapping";
+import { matchesLineSelection, matchesUnitSelection } from "@/lib/filter-selection";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
   LineElement, Tooltip, Legend, Filler
@@ -113,8 +114,8 @@ export default function ProductionDashboard() {
   const records = useMemo(() => {
     const rows = data?.records || [];
     return rows.filter((r) =>
-      (selectedUnits.length === 0 || selectedUnits.includes(r.unit)) &&
-      (selectedLineKeys.length === 0 || selectedLineKeys.includes(r.unit + "::" + r.line)) &&
+      matchesUnitSelection(selectedUnits, r.unit) &&
+      matchesLineSelection(selectedLineKeys, r.unit, r.line) &&
       (buyer === "All Buyers" || r.buyer === buyer) &&
       (!selectedResponsibility || matchesResponsibility(selectedResponsibility, r.unit, r.line)) &&
     (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
@@ -123,8 +124,8 @@ export default function ProductionDashboard() {
 
   const sum = (rows: RecordRow[]) => rows.reduce((total, row) => total + row.achieved, 0);
   const applyFilters = (rows: RecordRow[]) => rows.filter((r) =>
-    (selectedUnits.length === 0 || selectedUnits.includes(r.unit)) &&
-    (selectedLineKeys.length === 0 || selectedLineKeys.includes(r.unit + "::" + r.line)) &&
+    matchesUnitSelection(selectedUnits, r.unit) &&
+    matchesLineSelection(selectedLineKeys, r.unit, r.line) &&
     (buyer === "All Buyers" || r.buyer === buyer) &&
     (!selectedResponsibility || matchesResponsibility(selectedResponsibility, r.unit, r.line)) &&
     (!jobSearch || r.job.toLowerCase().includes(jobSearch.toLowerCase()) || r.style.toLowerCase().includes(jobSearch.toLowerCase()))
@@ -146,7 +147,7 @@ export default function ProductionDashboard() {
   const companyAchievementRate = companyTarget && companyTarget > 0 ? companyAchieved / companyTarget * 100 : null;
   const companyInput = sumKnown(companyRecords, r => r.inputQty);
   const companyOutput = sumKnown(companyRecords, r => r.outputQty);
-  const unitMetrics = (data?.unitMetrics || []).filter(metric => selectedUnits.length === 0 || selectedUnits.includes(metric.unit));
+  const unitMetrics = (data?.unitMetrics || []).filter(metric => matchesUnitSelection(selectedUnits, metric.unit));
   const sumUnitMetric = (select: (metric: ApiData["unitMetrics"][number]) => number | null): number | null =>
     sumComplete(unitMetrics.map(select));
   const unitHourlyTarget = sumUnitMetric(metric => metric.hourlyTarget);
@@ -156,7 +157,7 @@ export default function ProductionDashboard() {
   const lastWeekTarget = targetFor(lastWeekRecords);
   const totalGwh = records.reduce((n,r)=>n+r.gwh,0);
   const totalOtwh = records.reduce((n,r)=>n+r.otwh,0);
-  const lineOptions = [...new Map(weekHistory.flatMap(day => day.records || []).filter(r => selectedUnits.length === 0 || selectedUnits.includes(r.unit)).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
+  const lineOptions = [...new Map(weekHistory.flatMap(day => day.records || []).filter(r => matchesUnitSelection(selectedUnits, r.unit)).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
   const selectedLineLabel = selectedLineKeys.length ? lineOptions.filter(option => selectedLineKeys.includes(option.key)).map(option => option.label).join(", ") : "All Lines";
   const selectedUnitLabel = selectedUnits.length ? selectedUnits.join(", ") : "All Units";
   const buyers = [...new Set((data?.records || []).map(r=>r.buyer).filter(Boolean))].sort();
