@@ -117,7 +117,7 @@ The Telegram reporting code is separate from the dashboard.
 - `erp_api.py` — read-only ERP API client used by the command-based bot.
 - `report.py` — existing scheduled Line 209 report script using Playwright to read the ERP production board.
 - `api/index.py` — serverless webhook entry point.
-- `tests/test_bot.py` — bot tests.
+- `tests/test_bot.py` — bot tests.\n- `tests/test_report_line_selector.py` — regression guard that the scheduled report continues to target Line 209.
 - `requirements.txt` — Python dependencies.
 
 ### Bot commands
@@ -146,7 +146,7 @@ Do not commit real tokens, chat IDs, cookies or other secrets to the repository.
 
 ### Scheduled Line 209 report
 
-The workflow `.github/workflows/production_report.yml` runs the existing Line 209 reporting script on a schedule. Its cron expressions are UTC; the comments in the workflow explain the intended Bangladesh-time schedule. This workflow is independent of the dashboard CI workflow.
+The workflow `.github/workflows/production_report.yml` runs the existing Line 209 reporting script on a schedule. Its cron expressions are UTC; the comments in the workflow explain the intended Bangladesh-time schedule. This workflow is independent of the dashboard CI workflow. Dashboard CI also runs a small regression guard to prevent the scheduled report selector from drifting away from Line 209.
 
 ## Repository layout
 
@@ -204,7 +204,7 @@ The repository also contains separate Telegram bot CI and scheduled report workf
 
 ## Deployment notes
 
-- The Netlify configuration is at the repository root in `netlify.toml`; its build base is `dashboard`.
+- The Netlify configuration is at the repository root in `netlify.toml`; its build base is `dashboard` and the official `@netlify/plugin-nextjs` adapter is enabled for server routes/API functions.
 - For a separate dashboard site, configure the dashboard application root/build base consistently with that file.
 - A previous Netlify preview deployment was created during development, but a successful GitHub build does not by itself prove that the latest code is deployed to production.
 - Hosting credits/quotas have been a constraint. Prefer a free/no-cost workflow and do not trigger paid deployment services or spend credits without the project owner's approval.
