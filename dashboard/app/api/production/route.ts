@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getErpFloorIds, normalizeProductionResponse } from "@/lib/erp-response";
+import { validProductionDate } from "@/lib/production-date";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -7,23 +8,6 @@ export const revalidate = 0;
 const ERP_BASE_URL = process.env.ERP_BASE_URL || "https://erp.amantexbd.com";
 const USER_ID = process.env.ERP_BOARD_USER_ID || "11";
 const COMPANY_ID = process.env.ERP_COMPANY_ID || "null";
-
-function dhakaDate(): string {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Dhaka" }).format(new Date());
-}
-
-function validDate(value: string | null): string {
-  const chosen = value || dhakaDate();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(chosen)) {
-    throw new Error("Invalid date. Use YYYY-MM-DD.");
-  }
-  const [year, month, day] = chosen.split("-").map(Number);
-  const parsed = new Date(Date.UTC(year, month - 1, day));
-  if (parsed.getUTCFullYear() !== year || parsed.getUTCMonth() !== month - 1 || parsed.getUTCDate() !== day) {
-    throw new Error("Invalid calendar date. Use a real date in YYYY-MM-DD format.");
-  }
-  return chosen;
-}
 
 async function getJson(path: string, params?: Record<string, string>): Promise<unknown> {
   const url = new URL(path, ERP_BASE_URL);
@@ -39,7 +23,7 @@ async function getJson(path: string, params?: Record<string, string>): Promise<u
 
 export async function GET(request: NextRequest) {
   try {
-    const date = validDate(request.nextUrl.searchParams.get("date"));
+    const date = validProductionDate(request.nextUrl.searchParams.get("date"));
     const floorsPayload = await getJson("/api/common/GetSewingFloorData");
     const floorIds = getErpFloorIds(floorsPayload);
     if (!floorIds.length) throw new Error("ERP did not return any production unit IDs.");
