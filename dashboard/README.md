@@ -32,7 +32,7 @@ See `package.json` for the exact dependency ranges and scripts.
 
 The current dashboard implementation includes:
 
-- Unit and production-line selection, including multi-line selection.
+- Unit and production-line selection, including independent multi-select for multiple active units (U-1–U-6) and multiple lines across the selected units.
 - Buyer and job/style search filters.
 - Production quantities by job/line, with GWH and OTWH shown separately and as combined achievement.
 - Hourly production values from ERP `prods` records (H1–H21 where present).
@@ -174,7 +174,7 @@ The current ERP board response does not provide APM responsibility ownership. Th
 - Matching logic: `lib/responsibility-mapping.ts`
 - Regression tests: `tests/responsibility-mapping.test.ts`
 
-The configuration starts empty intentionally. Do not invent staff names or line assignments. After the project owner confirms the assignments, add entries in this format:
+The configuration starts empty intentionally. Do not invent staff names or line assignments. The UI supports selecting more than one unit at a time; line choices are then limited to the selected units. A selected Manager/APM/Line Chief assignment filters the report rows by the configured unit and line coverage. After the project owner confirms the assignments, add entries in this format:
 
 ```json
 [
