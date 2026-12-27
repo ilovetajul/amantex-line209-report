@@ -73,6 +73,7 @@ test("normalizes supported ERP envelope shapes into the dashboard contract", () 
 
   assert.equal(result.ok, true);
   assert.equal(result.date, date);
+  assert.equal(result.dateVerification, "requested_unverified");
   assert.deepEqual(result.units, ["U-1", "U-2"]);
   assert.deepEqual(result.activeUnits, ["U-1", "U-2"]);
   assert.equal(result.records.length, 1);
