@@ -79,6 +79,17 @@ def send_telegram(message):
     resp = requests.post(api_url, json={"chat_id": CHAT_ID, "text": message}, timeout=20)
     resp.raise_for_status()
 
+    try:
+        result = resp.json()
+    except ValueError as exc:
+        raise RuntimeError("Telegram API returned an invalid JSON response.") from exc
+
+    if not isinstance(result, dict) or result.get("ok") is not True:
+        description = result.get("description", "Telegram did not accept the message.") if isinstance(result, dict) else "Telegram did not accept the message."
+        raise RuntimeError(description)
+
+    print("Telegram API accepted the report message.")
+
 def main():
     bd_now = datetime.now(timezone(timedelta(hours=6)))
     hour_no = HOUR_MAP.get(bd_now.hour)
