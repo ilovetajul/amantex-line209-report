@@ -264,20 +264,23 @@ The tests cover:
 
 The same tested `sumComplete` helper is used by the API's unit metric mapper, dashboard KPI totals and report-export totals. This keeps the missing-value rule consistent across the application.
 
-Latest verified CI run including API response normalization tests:
-- Tested code commit: `5f99d388f3b8958100cb9adafedbd644a1230094`
-- Run: [Dashboard CI #57](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52067363662)
+Latest verified CI run after the responsibility filter, lockfile and Telegram Line 209 regression guard were added:
+- Tested commit: `4590dc17838eb372cadfecccbe049a402590e2ad`
+- Run: [Dashboard CI #81](https://github.com/ilovetajul/amantex-line209-report/actions/runs/52072626971)
 - TypeScript check: success
-- ERP aggregation and API normalization tests: success (15 tests total)
+- Node.js tests: success (20 tests: 7 aggregation, 8 API normalization, 5 responsibility mapping)
+- Python Telegram Line 209 selector guard: success (1 test)
 - Next.js production build: success
+
+The workflow uses the committed `package-lock.json` with `npm ci`. The latest workflow-only change restricts its token permissions back to read-only; it does not change application code.
 
 A successful CI run checks TypeScript, the aggregation regression tests and build output; it does not prove live ERP correctness, visual behavior on every device, or production deployment.
 
 ## 10. Deployment
 
-The repository's root `netlify.toml` uses `dashboard` as the build base and `npm run build` as the build command. Configure the Netlify project consistently with that file.
+The repository's root `netlify.toml` uses `dashboard` as the build base and `npm run build` as the build command. It includes the official `@netlify/plugin-nextjs` adapter so Next.js server routes and API endpoints can be packaged for Netlify.
 
-A previous preview deployment was available during development, but do not assume the latest branch commit is deployed. Hosting credits/quotas are limited; prefer no-cost checks and do not spend deployment credits without approval.
+A Netlify deploy preview for this branch completed with the adapter successful and one `Next.js Server Handler` function deployed. This confirms that the adapter packaged a server handler; it does **not** prove that the ERP API request returns live data. The preview's `/api/production` endpoint and multiple real dates still require direct HTTP verification. Hosting credits/quotas are limited; do not start production deploys or spend credits without approval.
 
 No production deployment or merge to `main` is authorized by this documentation.
 
