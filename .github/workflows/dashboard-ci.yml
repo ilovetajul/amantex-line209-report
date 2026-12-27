@@ -13,11 +13,11 @@ on:
       - ".github/workflows/dashboard-ci.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: dashboard-ci-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   verify:
@@ -41,7 +41,10 @@ jobs:
         with:
           node-version: 20
       - name: Generate reproducible dependency lock
-        run: npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          fi
       - name: Upload generated package lock
         uses: actions/upload-artifact@v4
         with:
@@ -58,3 +61,13 @@ jobs:
         run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: "1"
+      - name: Commit generated package lock to feature branch
+        if: github.event_name == 'push' && github.ref == 'refs/heads/fix/priority-1-erp-aggregation-validation'
+        run: |
+          if [ -f package-lock.json ] && ! git ls-files --error-unmatch package-lock.json >/dev/null 2>&1; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore: add dashboard package lock"
+            git push origin "HEAD:$GITHUB_REF_NAME"
+          fi
