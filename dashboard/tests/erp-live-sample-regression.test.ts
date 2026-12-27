@@ -47,10 +47,14 @@ for (const capture of captures) {
     assert.equal(capture.nestedLineSums.producedMin, capture.floor.producedMin);
   });
 
-  test(`U-1 ${capture.fileDate}: gdata minute discrepancy remains visible`, () => {
+  test(`U-1 ${capture.fileDate}: gdata produced-minute mismatch is quantified`, () => {
     assert.equal(capture.gdata.dailyTarget, capture.floor.dailyTarget);
     assert.equal(capture.gdata.inputMin, capture.floor.inputMin);
     assert.notEqual(capture.gdata.producedMin, capture.floor.producedMin);
+    // The selected-floor summary is the authoritative U-1 value for the dashboard.
+    // 24 Dec differs by 2,617 minutes; 26 Dec differs by 1 minute.
+    const expectedDifference = capture.fileDate === "2026-12-24" ? -2617 : 1;
+    assert.equal(capture.gdata.producedMin - capture.floor.producedMin, expectedDifference);
   });
 
   test(`U-1 ${capture.fileDate}: hourly HR/INSP/DP totals are captured for H1-H13`, () => {
