@@ -72,6 +72,7 @@ export default function ProductionDashboard() {
   const [jobSearch, setJobSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const selectedResponsibility = (responsibilityGroups as ResponsibilityGroup[]).find(group => group.id === responsibilityId);
 
   useEffect(() => {
     const today = new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Dhaka"}).format(new Date());
@@ -158,7 +159,6 @@ export default function ProductionDashboard() {
   const lineOptions = [...new Map(weekHistory.flatMap(day => day.records || []).filter(r => selectedUnits.length === 0 || selectedUnits.includes(r.unit)).map(r => [r.unit + "::" + r.line, { key: r.unit + "::" + r.line, label: r.unit + " · " + r.line }])).values()].sort((a,b) => a.label.localeCompare(b.label, undefined, {numeric:true}));
   const selectedLineLabel = selectedLineKeys.length ? lineOptions.filter(option => selectedLineKeys.includes(option.key)).map(option => option.label).join(", ") : "All Lines";
   const selectedUnitLabel = selectedUnits.length ? selectedUnits.join(", ") : "All Units";
-  const selectedResponsibility = (responsibilityGroups as ResponsibilityGroup[]).find(group => group.id === responsibilityId);
   const buyers = [...new Set((data?.records || []).map(r=>r.buyer).filter(Boolean))].sort();
   const hourlyMap = new Map<string, number>();
   records.forEach(r => r.hourly.forEach(h => {
