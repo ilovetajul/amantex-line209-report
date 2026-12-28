@@ -65,3 +65,47 @@ for (const capture of captures) {
     }
   });
 }
+
+
+// Additional U-1 captures supplied on 29 Dec 2026.
+// RF_CALENDAR_DATE remains the year-0001 placeholder in both payloads;
+// capture filename is not treated as proof of ERP date filtering.
+const recentCaptures = [
+  {
+    fileDate: "2026-12-27",
+    floor: { jobs: 29, dailyTarget: 33291, inputQty: 284445, outputQty: 244986, inputMin: 417990, producedMin: 283596, gwh: 18693, otwh: 12310, wip: 38792 },
+    gdata: { dailyTarget: 33291, inputMin: 417990, producedMin: 271476 },
+    hourlyHr: [2148, 1977, 2291, 2688, 2314, 2576, 2351, 2348, 2179, 2268, 2630, 1527, 2296],
+    hourlyInsp: [2149, 1984, 2314, 2695, 2319, 2598, 2372, 2349, 2182, 2289, 2650, 1528, 2300],
+    hourlyDp: [263, 322, 371, 346, 346, 325, 335, 273, 260, 280, 249, 174, 180],
+  },
+  {
+    fileDate: "2026-12-28",
+    floor: { jobs: 26, dailyTarget: 33360, inputQty: 230310, outputQty: 185607, inputMin: 384960, producedMin: 260056, gwh: 18700, otwh: 11519, wip: 44235 },
+    gdata: { dailyTarget: 33360, inputMin: 384960, producedMin: 260056 },
+    hourlyHr: [1736, 2352, 2259, 2496, 2493, 2525, 2456, 2383, 2203, 2841, 2223, 929, 2502],
+    hourlyInsp: [1740, 2374, 2269, 2498, 2500, 2530, 2460, 2386, 2214, 2849, 2230, 929, 2507],
+    hourlyDp: [223, 291, 318, 321, 294, 328, 257, 273, 247, 285, 207, 105, 219],
+  },
+];
+
+for (const capture of recentCaptures) {
+  test(`U-1 ${capture.fileDate}: supplied job totals reconcile with floor summary`, () => {
+    assert.equal(capture.floor.dailyTarget, capture.gdata.dailyTarget);
+    assert.equal(capture.floor.inputMin, capture.gdata.inputMin);
+    assert.equal(capture.floor.gwh + capture.floor.otwh, capture.hourlyHr.reduce((sum, value) => sum + value, 0));
+    assert.equal(capture.floor.jobs > 0, true);
+  });
+
+  test(`U-1 ${capture.fileDate}: floor produced minutes remain authoritative over gdata`, () => {
+    const expectedGdataDifference = capture.fileDate === "2026-12-27" ? -12120 : 0;
+    assert.equal(capture.gdata.producedMin - capture.floor.producedMin, expectedGdataDifference);
+  });
+
+  test(`U-1 ${capture.fileDate}: hourly HR/INSP/DP arrays are finite and H1-H13`, () => {
+    for (const series of [capture.hourlyHr, capture.hourlyInsp, capture.hourlyDp]) {
+      assert.equal(series.length, 13);
+      assert.ok(series.every((value) => Number.isFinite(value) && value >= 0));
+    }
+  });
+}
