@@ -73,7 +73,7 @@ for (const capture of captures) {
 const recentCaptures = [
   {
     fileDate: "2026-12-27",
-    floor: { jobs: 29, dailyTarget: 33291, inputQty: 284445, outputQty: 244986, inputMin: 417990, producedMin: 283596, gwh: 18693, otwh: 12310, wip: 38792 },
+    floor: { jobs: 29, dailyTarget: 33291, inputQty: 284445, outputQty: 244986, inputMin: 417990, producedMin: 283596, gwh: 18693, otwh: 12310, wip: 38792 },\n    jobSums: { dailyTarget: 33291, inputQty: 284445, outputQty: 244986, gwh: 18693, otwh: 12310 },
     gdata: { dailyTarget: 33291, inputMin: 417990, producedMin: 271476 },
     hourlyHr: [2148, 1977, 2291, 2688, 2314, 2576, 2351, 2348, 2179, 2268, 2630, 1527, 2296],
     hourlyInsp: [2149, 1984, 2314, 2695, 2319, 2598, 2372, 2349, 2182, 2289, 2650, 1528, 2300],
@@ -81,7 +81,7 @@ const recentCaptures = [
   },
   {
     fileDate: "2026-12-28",
-    floor: { jobs: 26, dailyTarget: 33360, inputQty: 230310, outputQty: 185607, inputMin: 384960, producedMin: 260056, gwh: 18700, otwh: 11519, wip: 44235 },
+    floor: { jobs: 26, dailyTarget: 33360, inputQty: 230310, outputQty: 185607, inputMin: 384960, producedMin: 260056, gwh: 18700, otwh: 11519, wip: 44235 },\n    jobSums: { dailyTarget: 33360, inputQty: 230310, outputQty: 185607, gwh: 18700, otwh: 11519 },
     gdata: { dailyTarget: 33360, inputMin: 384960, producedMin: 260056 },
     hourlyHr: [1736, 2352, 2259, 2496, 2493, 2525, 2456, 2383, 2203, 2841, 2223, 929, 2502],
     hourlyInsp: [1740, 2374, 2269, 2498, 2500, 2530, 2460, 2386, 2214, 2849, 2230, 929, 2507],
@@ -90,7 +90,7 @@ const recentCaptures = [
 ];
 
 for (const capture of recentCaptures) {
-  test(`U-1 ${capture.fileDate}: supplied job totals reconcile with floor summary`, () => {
+  test(`U-1 ${capture.fileDate}: floor summary and supplied job totals reconcile`, () => {
     assert.equal(capture.floor.dailyTarget, capture.gdata.dailyTarget);
     assert.equal(capture.floor.inputMin, capture.gdata.inputMin);
     assert.equal(capture.floor.gwh + capture.floor.otwh, capture.hourlyHr.reduce((sum, value) => sum + value, 0));
