@@ -7,7 +7,7 @@ export function dhakaDate(now: Date = new Date()): string {
 
 export function validProductionDate(value: string | null, now: Date = new Date()): string {
   const chosen = value || dhakaDate(now);
-  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(chosen)) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(chosen)) {
     throw new Error("Invalid date. Use YYYY-MM-DD.");
   }
   const [year, month, day] = chosen.split("-").map(Number);
