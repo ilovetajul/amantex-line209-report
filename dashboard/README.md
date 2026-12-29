@@ -354,3 +354,21 @@ Continue development on the feature branch. Do not merge to `main` or deploy pro
 ### Production-date validation tests
 
 The shared date helper in `lib/production-date.ts` validates real calendar dates and derives the default date in the `Asia/Dhaka` timezone. Regression coverage is in `tests/production-date.test.ts`, including leap days and UTC-to-Dhaka day-boundary behavior. This validates local date handling only; it does not prove which date the ERP endpoint applies to its request parameter.
+
+
+## 14. Bounded ERP request concurrency (29 Dec 2026)
+
+The dashboard loads the selected production date plus seven comparison dates. These are separate API requests, and each API request currently makes two upstream ERP calls (floor list + board data). To avoid launching all eight dates at once, the UI uses `lib/async-pool.ts` to limit date requests to three concurrent tasks. The helper preserves result order and is covered by `tests/async-pool.test.ts`.
+
+This is a concurrency limit, not a reduction in the total number of requested dates. Each refresh still requests eight dates; therefore the ERP date-filter behavior must be confirmed before treating previous-day, previous-week or seven-day history as accurate. Until that validation is complete, the UI's `dateVerification: requested_unverified` warning remains required.
+
+Latest verified branch HEAD: `caf7ecef60d544e0633efc51584bdcc23b10bf65`.
+- Push CI #52436773683: success.
+- Pull Request CI #52436778560: success.
+- Netlify deploy preview: Ready at https://6b3320ff23084a36985fd498--amantex-line209-report.netlify.app/ . This confirms preview packaging only; it does not confirm live ERP API success.
+
+### Evidence still required for ERP date verification
+
+For two different selected production dates, provide either (a) a sanitized browser Network request/response capture showing the request's `pRF_CALENDAR_DATE` and the corresponding response's job rows/floor totals, or (b) clear ERP board screenshots with the selected date and the same totals that can be compared to the API response. Remove all Cookie, Authorization, Set-Cookie, session IDs and other tokens before sharing. Never share ERP passwords or login credentials.
+
+The request timestamp format must not be changed until the two-date comparison establishes which format the ERP endpoint actually honors.
