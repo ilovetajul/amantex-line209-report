@@ -236,14 +236,14 @@ export default function ProductionDashboard() {
       <div className="brand"><div className="brand-mark">A</div><div><div className="brand-name">AMANTEX</div><div className="brand-sub">PRODUCTION INTELLIGENCE</div></div></div>
       <nav>
         <div className="nav-label">WORKSPACE</div>
-        <div className="nav-item active"><BarChart3 size={17}/> Production Overview</div>
-        <div className="nav-item"><Building2 size={17}/> Unit Performance</div>
-        <div className="nav-item"><Factory size={17}/> Line Performance</div>
-        <div className="nav-item"><Activity size={17}/> Hourly Analytics</div>
-        <div className="nav-item"><FileBarChart2 size={17}/> Reports & History</div>
+        <a className="nav-item active" href="#production-overview"><BarChart3 size={17}/> Production Overview</a>
+        <a className="nav-item" href="#unit-performance"><Building2 size={17}/> Unit Performance</a>
+        <a className="nav-item" href="#line-performance"><Factory size={17}/> Line Performance</a>
+        <a className="nav-item" href="#hourly-analytics"><Activity size={17}/> Hourly Analytics</a>
+        <a className="nav-item" href="#reports-history"><FileBarChart2 size={17}/> Reports & History</a>
         <div className="nav-label" style={{marginTop:22}}>INSIGHTS</div>
-        <div className="nav-item"><TrendingUp size={17}/> Comparisons</div>
-        <div className="nav-item"><Users size={17}/> Responsibility Filters</div>
+        <a className="nav-item" href="#comparisons"><TrendingUp size={17}/> Comparisons</a>
+        <a className="nav-item" href="#responsibility-filters"><Users size={17}/> Responsibility Filters</a>
       </nav>
       <div className="sidebar-footer">ERP CONNECTED DATA SOURCE<br/>All figures are read-only and sourced from Amantex ERP.</div>
     </aside>
@@ -253,7 +253,7 @@ export default function ProductionDashboard() {
         <div className="header-status"><div className="live-pill"><span className="live-dot"/>{loading ? "SYNCING ERP" : "AUTO REFRESH · 5 MIN"}</div><div className="last-sync">{data?.fetchedAt ? "Last sync " + new Date(data.fetchedAt).toLocaleTimeString("en-GB",{timeZone:"Asia/Dhaka"}) + " · Dhaka" : "Waiting for first ERP sync"}</div></div>
       </header>
 
-      <section className="panel filters">
+      <section id="responsibility-filters" className="panel filters">
         <div className="filter-field"><label><CalendarDays size={11} style={{display:"inline",marginRight:4}}/>Production Date</label><input type="date" value={date} max={new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Dhaka"}).format(new Date())} onChange={e=>setDate(e.target.value)}/></div>
         <div className="filter-field line-filter"><label>Units · Multi-select</label><details className="line-picker"><summary>{selectedUnits.length === 0 ? "All active units" : selectedUnits.length + " units selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>{setSelectedUnits((data?.units || []).filter(u=>u!=="U-7"));setSelectedLineKeys([])}}>Select all</button><button type="button" onClick={()=>{setSelectedUnits([]);setSelectedLineKeys([])}}>Clear selection</button></div><div className="line-picker-list">{(data?.units || []).filter(u=>u!=="U-7").map(option=><label key={option} className="line-option"><input type="checkbox" checked={selectedUnits.includes(option)} onChange={e=>{setSelectedUnits(current=>e.target.checked?[...current,option]:current.filter(value=>value!==option));setSelectedLineKeys([])}}/><span>{option}</span></label>)}</div><div className="line-picker-hint">Choose one or more active units. No selection means all active units.</div></div></details></div><div className="filter-field line-filter"><label>Production Lines · Multi-select</label><details className="line-picker"><summary>{selectedLineKeys.length === 0 ? "All available lines" : selectedLineKeys.length + " lines selected"}</summary><div className="line-picker-panel"><div className="line-picker-actions"><button type="button" onClick={()=>setSelectedLineKeys(lineOptions.map(x=>x.key))}>Select all</button><button type="button" onClick={()=>setSelectedLineKeys([])}>Clear selection</button></div><div className="line-picker-list">{lineOptions.map(option=><label key={option.key} className="line-option"><input type="checkbox" checked={selectedLineKeys.includes(option.key)} onChange={e=>setSelectedLineKeys(current=>e.target.checked?[...current,option.key]:current.filter(key=>key!==option.key))}/><span>{option.label}</span></label>)}{!lineOptions.length && <span className="muted">No lines available for this unit and date.</span>}</div><div className="line-picker-hint">List uses lines found in the loaded 7-day history. No selection means all lines; a line with no ERP record on the selected date has no reported output.</div></div></details></div>
         <div className="filter-field"><label>Manager / APM / Line Chief</label><select value={responsibilityId} onChange={e=>setResponsibilityId(e.target.value)}><option value="">All Responsibilities</option>{(responsibilityGroups as ResponsibilityGroup[]).map(group=><option key={group.id} value={group.id}>{responsibilityLabel(group)}</option>)}</select>{responsibilityGroups.length===0 && <small className="muted">No assignments configured yet.</small>}</div>\n        <div className="filter-field"><label>Buyer</label><select value={buyer} onChange={e=>setBuyer(e.target.value)}><option>All Buyers</option>{buyers.map(b=><option key={b}>{b}</option>)}</select></div>
@@ -269,7 +269,7 @@ export default function ProductionDashboard() {
 
       <ProductionAlerts records={records} loading={loading} />
 
-      <section className="panel company-overview">
+      <section id="production-overview" className="panel company-overview">
         <div className="panel-head"><div><div className="panel-title">Company Overview</div><div className="panel-subtitle">All Units · selected production date · independent of personal filters</div></div><span className="status-tag">COMPANY-WIDE</span></div>
         <div className="overview-grid">
           <MetricCard label="Company Target" value={companyTarget === null ? "—" : fmt(companyTarget)} note="ERP DAY_TARGET · all returned records" icon={Target} tone="violet"/>
@@ -300,7 +300,7 @@ export default function ProductionDashboard() {
         <MetricCard label="Output Quantity" value={outputKnown ? fmt(outputTotal ?? 0) : "—"} note={outputKnown ? "ERP OUTPUT_QTY · complete across filtered records" : "Incomplete ERP field coverage"} icon={Factory}/>
       </div>
 
-      <div className="content-grid">
+      <div className="content-grid" id="comparisons">
         <section className="panel">
           <div className="panel-head"><div><div className="panel-title">Hourly Production Trend</div><div className="panel-subtitle">Actual ERP output by hour · selected Unit, Lines, Buyer and Job filters</div></div><span className="status-tag">ERP HOURLY DATA</span></div>
           <div className="chart-wrap">{loading ? <div className="empty-chart">Loading hourly production…</div> : hourlyLabels.length ? <Bar data={{labels:hourlyLabels,datasets:[{label:"Actual Production",data:hourlyValues,backgroundColor:"#2a9d8f",borderRadius:5,maxBarThickness:30}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{afterLabel:(context)=>{const row=hourlyDetails[context.dataIndex];return row.share===null?"Share unavailable":`Share of recorded hourly output: ${row.share.toFixed(1)}%`;}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">No hourly production records returned by ERP for this date and filter.</div>}</div>
@@ -316,7 +316,7 @@ export default function ProductionDashboard() {
         </section>
       </div>
 
-      <section className="panel hourly-monitoring" style={{marginBottom:16}}>
+      <section id="hourly-analytics" className="panel hourly-monitoring" style={{marginBottom:16}}>
         <div className="panel-head"><div><div className="panel-title">Hourly Monitoring</div><div className="panel-subtitle">Hour-by-hour output, cumulative production and contribution · current filters</div></div><span className="status-tag">OBSERVED HOURS</span></div>
         <div className="hourly-summary">
           <div className="hourly-stat"><span>Recorded Hours</span><strong>{loading ? "…" : hourlyPerformance.length || "—"}</strong></div>
@@ -335,12 +335,12 @@ export default function ProductionDashboard() {
         <div className="chart-wrap">{weekHistory.length === 7 ? <Line data={{labels:weeklyTrend.map(x=>x.date.slice(5)),datasets:[{label:"Achieved",data:weeklyTrend.map(x=>x.achieved),borderColor:"#477ed2",backgroundColor:"rgba(71,126,210,.10)",fill:true,tension:.3,pointRadius:3,pointHoverRadius:5},{label:"Daily Target",data:weeklyTrend.map(x=>x.target),borderColor:"#e49a3a",backgroundColor:"transparent",fill:false,tension:.3,pointRadius:3,pointHoverRadius:5}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4",font:{size:10}}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:10}}}}}}/> : <div className="empty-chart">Loading seven-day production history…</div>}</div>
       </section>
 
-      <section className="panel" style={{marginBottom:16}}>
+      <section id="unit-performance" className="panel" style={{marginBottom:16}}>
         <div className="panel-head"><div><div className="panel-title">Unit Performance</div><div className="panel-subtitle">Daily Target vs Achieved · selected filters</div></div><span className="status-tag">{unitTotals.length} UNITS</span></div>
         <div className="chart-wrap">{unitTotals.length ? <Bar data={{labels:unitTotals.map(x=>x.unit),datasets:[{label:"Achieved",data:unitTotals.map(x=>x.achieved),backgroundColor:"#477ed2",borderRadius:5,maxBarThickness:48},{label:"Daily Target",data:unitTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:5,maxBarThickness:48}]}} options={{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}}},scales:{x:{grid:{display:false},ticks:{color:"#8793a4"}},y:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4"}}}}}/> : <div className="empty-chart">Unit production data will appear here.</div>}</div>
       </section>
 
-      <div className="content-grid ranking-grid">
+      <div id="line-performance" className="content-grid ranking-grid">
         <section className="panel">
           <div className="panel-head"><div><div className="panel-title">Top 15 Line Performance</div><div className="panel-subtitle">Highest achievement rate first; achieved quantity used when target is unavailable</div></div><span className="status-tag">TOP 15</span></div>
           <div className="chart-wrap" style={{height:340}}>{topLineTotals.length ? <Bar data={{labels:topLineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:topLineTotals.map(x=>x.achieved),backgroundColor:"#2a9d8f",borderRadius:4},{label:"Daily Target",data:topLineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}},tooltip:{callbacks:{afterLabel:(context)=>{const row=topLineTotals[context.dataIndex];return row.rate===null?"Achievement rate unavailable":"Achievement rate: "+row.rate.toFixed(1)+"%";}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">No line performance data available.</div>}</div>
@@ -351,7 +351,7 @@ export default function ProductionDashboard() {
         </section>
       </div>
 
-      <ReportExport date={date} unit={selectedUnitLabel} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} />
+      <div id="reports-history"><ReportExport date={date} unit={selectedUnitLabel} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} /></div>
 
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><span className="status-tag">{records.length} RECORDS</span></div>
