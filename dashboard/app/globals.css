@@ -134,3 +134,29 @@ td strong { color:#1d2b42;font-weight:700; }
   .print-report-table tr { break-inside: avoid; }
   .print-footnote { margin-top: 12px; font-size: 8px; color: #64748b; }
 }
+
+
+/* Accessible in-page navigation for the dashboard workspace. */
+html { scroll-behavior: smooth; }
+[id] { scroll-margin-top: 18px; }
+.sidebar .nav-item {
+  border: 0;
+  width: 100%;
+  background: transparent;
+  text-decoration: none;
+  text-align: left;
+  font: inherit;
+}
+.sidebar a.nav-item:hover,
+.sidebar a.nav-item:focus-visible {
+  background: #1a2d47;
+  color: #fff;
+  outline: none;
+}
+.sidebar a.nav-item:focus-visible {
+  box-shadow: inset 0 0 0 2px #55c9bc;
+}
+@media (max-width:720px) {
+  .sidebar nav { scrollbar-width: thin; }
+  .sidebar a.nav-item { width: auto; flex: 0 0 auto; }
+}
