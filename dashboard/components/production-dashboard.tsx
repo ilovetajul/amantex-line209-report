@@ -13,6 +13,7 @@ import ReportExport from "@/components/report-export";
 import responsibilityGroups from "@/config/responsibility-mapping.json";
 import { matchesResponsibility, responsibilityLabel, type ResponsibilityGroup } from "@/lib/responsibility-mapping";
 import { matchesLineSelection, matchesUnitSelection } from "@/lib/filter-selection";
+import { mapWithConcurrency } from "@/lib/async-pool";
 import {
   Chart as ChartJS, CategoryScale, LinearScale, BarElement, PointElement,
   LineElement, Tooltip, Legend, Filler
@@ -87,7 +88,7 @@ export default function ProductionDashboard() {
       // Fetch each required date once. The selected date and previous day
       // are also part of the 7-day chart, so separate calls would duplicate ERP traffic.
       const requestedDates = Array.from({ length: 8 }, (_, index) => shiftDate(date, index - 7));
-      const loadedDays = await Promise.all(requestedDates.map(loadDay));
+      const loadedDays = await mapWithConcurrency(requestedDates, 3, loadDay);
       const daysByDate = new Map(loadedDays.map((day) => [day.date, day]));
       const todayData = daysByDate.get(date);
       const prevData = daysByDate.get(shiftDate(date, -1));
