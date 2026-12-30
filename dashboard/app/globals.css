@@ -188,3 +188,11 @@ html { scroll-behavior: smooth; }
   .finishing-report-table th { background:#e9eef5 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   .finishing-report-note { font-size:8px; }
 }
+
+@media print {
+  body.finishing-report-active .print-report,
+  body.finishing-report-active .print-report * {
+    display:none !important;
+    visibility:hidden !important;
+  }
+}
