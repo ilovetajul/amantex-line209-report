@@ -353,7 +353,7 @@ export default function ProductionDashboard() {
       </div>
 
       <div id="reports-history"><ReportExport date={date} unit={selectedUnitLabel} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} /></div>
-      <FinishingRcvIronReport />
+      <FinishingRcvIronReport selectedUnits={selectedUnits} />
 
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><span className="status-tag">{records.length} RECORDS</span></div>
