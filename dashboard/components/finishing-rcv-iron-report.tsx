@@ -48,8 +48,8 @@ function aggregate(rows: ApiResponse[]): ReportRow[] {
     const distinctQtys = [...new Set(value.qtys)];
     return {
       key, line: value.base.line, buyer: value.base.buyer, atl: value.base.job, style: value.base.style,
-      // ORDER_QTY is a job/order attribute, not a daily flow; do not add it across dates.
-      qty: distinctQtys.length === 1 ? distinctQtys[0] : distinctQtys.length ? Math.max(...distinctQtys) : null,
+      // ORDER_QTY is a job/order attribute, not a daily flow; do not add it across dates. Conflicts remain blank.
+      qty: distinctQtys.length === 1 ? distinctQtys[0] : null,
       input: value.inputs.length ? value.inputs.reduce((sum, n) => sum + n, 0) : null,
       // TTL RCV is the sum of hourly PROD_QTY values for each day in the range.
       ttlRcv: value.ttl,
