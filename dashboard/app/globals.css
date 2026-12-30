@@ -160,3 +160,31 @@ html { scroll-behavior: smooth; }
   .sidebar nav { scrollbar-width: thin; }
   .sidebar a.nav-item { width: auto; flex: 0 0 auto; }
 }
+
+
+/* Finishing RCV & Iron report */
+.finishing-report-controls { display:flex; flex-wrap:wrap; align-items:end; gap:10px; padding:8px 18px 12px; }
+.finishing-report-controls label { display:flex; flex-direction:column; gap:6px; color:#738095; font-size:10px; font-weight:750; letter-spacing:.7px; text-transform:uppercase; }
+.finishing-report-controls input { height:38px; min-width:155px; border:1px solid #e1e7ef; border-radius:9px; background:#fff; color:#253148; padding:0 10px; font-size:12px; }
+.finishing-report-controls .refresh-btn:disabled { opacity:.45; cursor:not-allowed; }
+.finishing-report-print { padding:0 18px 18px; }
+.finishing-report-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid #edf0f5; }
+.finishing-report-title { color:#203b5d; font-size:14px; font-weight:800; letter-spacing:.6px; }
+.finishing-report-period { color:#536176; font-size:10px; }
+.finishing-report-table { width:100%; min-width:1100px; border-collapse:collapse; }
+.finishing-report-table th,.finishing-report-table td { border:1px solid #dbe3ed; padding:8px 6px; font-size:10px; text-align:left; white-space:nowrap; }
+.finishing-report-table th { background:#eef3f8; color:#26354a; font-weight:750; }
+.finishing-report-table td { color:#435066; }
+.finishing-report-note { margin:10px 0 0; color:#8995a6; font-size:9px; }
+.spin { animation: report-spin 1s linear infinite; }
+@keyframes report-spin { to { transform:rotate(360deg); } }
+@media print {
+  body * { visibility:hidden !important; }
+  .finishing-report-print,.finishing-report-print * { visibility:visible !important; }
+  .finishing-report-print { display:block !important; position:absolute; inset:0; width:100%; padding:0; color:#172033; background:#fff; }
+  .finishing-report-heading { border-top:0; border-bottom:2px solid #203b5d; margin-bottom:10px; }
+  .finishing-report-table { min-width:0; table-layout:fixed; }
+  .finishing-report-table th,.finishing-report-table td { padding:5px 3px; font-size:7px; white-space:normal; overflow-wrap:anywhere; }
+  .finishing-report-table th { background:#e9eef5 !important; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .finishing-report-note { font-size:8px; }
+}
