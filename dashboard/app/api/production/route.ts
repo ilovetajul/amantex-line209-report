@@ -9,6 +9,25 @@ const ERP_BASE_URL = process.env.ERP_BASE_URL || "https://erp.amantexbd.com";
 const USER_ID = process.env.ERP_BOARD_USER_ID || "11";
 const COMPANY_ID = process.env.ERP_COMPANY_ID || "null";
 
+// Floor metadata changes rarely. Cache it per warm server instance so a
+// date-range report does not repeat the same ERP lookup for every day.
+const FLOOR_CACHE_TTL_MS = 10 * 60 * 1000;
+let floorCache: { expiresAt: number; payload: unknown } | null = null;
+let floorRequest: Promise<unknown> | null = null;
+
+async function getFloorsPayload(): Promise<unknown> {
+  if (floorCache && floorCache.expiresAt > Date.now()) return floorCache.payload;
+  if (!floorRequest) {
+    floorRequest = getJson("/api/common/GetSewingFloorData")
+      .then((payload) => {
+        floorCache = { payload, expiresAt: Date.now() + FLOOR_CACHE_TTL_MS };
+        return payload;
+      })
+      .finally(() => { floorRequest = null; });
+  }
+  return floorRequest;
+}
+
 async function getJson(path: string, params?: Record<string, string>): Promise<unknown> {
   const url = new URL(path, ERP_BASE_URL);
   if (params) Object.entries(params).forEach(([key, value]) => url.searchParams.set(key, value));
@@ -24,7 +43,7 @@ async function getJson(path: string, params?: Record<string, string>): Promise<u
 export async function GET(request: NextRequest) {
   try {
     const date = validProductionDate(request.nextUrl.searchParams.get("date"));
-    const floorsPayload = await getJson("/api/common/GetSewingFloorData");
+    const floorsPayload = await getFloorsPayload();
     const floorIds = getErpFloorIds(floorsPayload);
     if (!floorIds.length) throw new Error("ERP did not return any production unit IDs.");
 
