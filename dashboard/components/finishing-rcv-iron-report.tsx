@@ -67,6 +67,13 @@ export default function FinishingRcvIronReport() {
   const [error, setError] = useState("");
 
   const dates = useMemo(() => fromDate && toDate && fromDate <= toDate ? dateList(fromDate, toDate) : [], [fromDate, toDate]);
+  const downloadPdf = () => {
+    document.body.classList.add("finishing-report-active");
+    const cleanup = () => document.body.classList.remove("finishing-report-active");
+    window.addEventListener("afterprint", cleanup, { once: true });
+    window.print();
+  };
+
   const runReport = async () => {
     if (!dates.length) { setError("Choose a valid date range."); return; }
     if (dates.length > 31) { setError("Please select a date range of 31 days or fewer."); return; }
@@ -91,7 +98,7 @@ export default function FinishingRcvIronReport() {
       <button type="button" className="refresh-btn" onClick={() => void runReport()} disabled={loading || !dates.length}>
         {loading ? <LoaderCircle size={14} className="spin" /> : <CalendarRange size={14} />} {loading ? "Loading ERP…" : "Generate Report"}
       </button>
-      <button type="button" className="refresh-btn" onClick={() => window.print()} disabled={!loadedRange || loading}>
+      <button type="button" className="refresh-btn" onClick={downloadPdf} disabled={!loadedRange || loading}>
         <Download size={14}/> Download PDF
       </button>
     </div>
