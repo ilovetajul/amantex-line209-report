@@ -10,6 +10,7 @@ import { Bar, Line } from "react-chartjs-2";
 import ProductionAlerts from "@/components/production-alerts";
 import { sumComplete } from "@/lib/erp-aggregation";
 import ReportExport from "@/components/report-export";
+import FinishingRcvIronReport from "@/components/finishing-rcv-iron-report";
 import responsibilityGroups from "@/config/responsibility-mapping.json";
 import { matchesResponsibility, responsibilityLabel, type ResponsibilityGroup } from "@/lib/responsibility-mapping";
 import { matchesLineSelection, matchesUnitSelection } from "@/lib/filter-selection";
@@ -23,7 +24,7 @@ ChartJS.register(CategoryScale, LinearScale, BarElement, PointElement, LineEleme
 
 type Hour = { hour: string | number | null; qty: number };
 type RecordRow = {
-  unit: string; line: string; job: string; buyer: string; style: string; order: string;
+  unit: string; line: string; job: string; buyer: string; style: string; order: string; orderQty: number | null;
   hourly: Hour[]; gwh: number; otwh: number; achieved: number; hourlyTotal: number;
   dailyTarget: number | null; hourlyTarget: number | null; targetGwh: number | null; targetOtwh: number | null;
   inputQty: number | null; outputQty: number | null; ttlProdQty: number | null;
@@ -352,6 +353,7 @@ export default function ProductionDashboard() {
       </div>
 
       <div id="reports-history"><ReportExport date={date} unit={selectedUnitLabel} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} /></div>
+      <FinishingRcvIronReport />
 
       <section className="panel">
         <div className="panel-head"><div><div className="panel-title">Production Details</div><div className="panel-subtitle">Job-wise production records from ERP</div></div><span className="status-tag">{records.length} RECORDS</span></div>
