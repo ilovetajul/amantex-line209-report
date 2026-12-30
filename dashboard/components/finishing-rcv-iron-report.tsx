@@ -57,11 +57,12 @@ function aggregate(rows: ApiResponse[]): ReportRow[] {
   }).sort((a, b) => a.line.localeCompare(b.line, undefined, { numeric: true }) || a.atl.localeCompare(b.atl));
 }
 
-export default function FinishingRcvIronReport() {
+export default function FinishingRcvIronReport({ selectedUnits }: { selectedUnits: string[] }) {
   const today = todayDhaka();
   const [fromDate, setFromDate] = useState(today);
   const [toDate, setToDate] = useState(today);
-  const [rows, setRows] = useState<ReportRow[]>([]);
+  const [dailyData, setDailyData] = useState<ApiResponse[]>([]);
+  const rows = useMemo(() => aggregate(dailyData.map(day => ({ ...day, records: selectedUnits.length ? day.records.filter(record => selectedUnits.includes(record.unit)) : day.records }))), [dailyData, selectedUnits]);
   const [loadedRange, setLoadedRange] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -77,10 +78,10 @@ export default function FinishingRcvIronReport() {
   const runReport = async () => {
     if (!dates.length) { setError("Choose a valid date range."); return; }
     if (dates.length > 31) { setError("Please select a date range of 31 days or fewer."); return; }
-    setLoading(true); setError(""); setRows([]);
+    setLoading(true); setError(""); setDailyData([]);
     try {
       const data = await mapWithConcurrency(dates, 3, loadDate);
-      setRows(aggregate(data));
+      setDailyData(data);
       setLoadedRange(`${fromDate} to ${toDate}`);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Unable to load the ERP report.");
@@ -89,7 +90,7 @@ export default function FinishingRcvIronReport() {
 
   return <section className="panel finishing-report-panel" style={{ marginBottom: 16 }}>
     <div className="panel-head">
-      <div><div className="panel-title">Finishing RCV & Iron Report</div><div className="panel-subtitle">Date-range report using the existing ERP production data</div></div>
+      <div><div className="panel-title">Finishing RCV & Iron Report</div><div className="panel-subtitle">Date-range report · follows the dashboard unit selection</div></div>
       <span className="status-tag">ERP DATA</span>
     </div>
     <div className="finishing-report-controls">
@@ -102,7 +103,7 @@ export default function FinishingRcvIronReport() {
         <Download size={14}/> Download PDF
       </button>
     </div>
-    <div className="report-export-hint">{loadedRange ? `Period: ${loadedRange} · ${rows.length} job/style rows · TTL RCV = sum of hourly ERP PROD_QTY` : "Select a date range and generate the report. PDF export becomes available after data loads."}</div>
+    <div className="report-export-hint">{loadedRange ? `Period: ${loadedRange} · Units: ${selectedUnits.length ? selectedUnits.join(", ") : "All active units"} · ${rows.length} job/style rows · TTL RCV = sum of hourly ERP PROD_QTY` : "Select a date range and generate the report. PDF export becomes available after data loads."}</div>
     {error && <div className="notice error-notice" style={{ margin: "0 16px 14px" }}>{error}</div>}
     <div className="finishing-report-print">
       <div className="finishing-report-heading"><div className="print-brand">AMANTEX</div><div className="finishing-report-title">FINISHING RCV & IRON REPORT</div><div className="finishing-report-period">From: {fromDate} &nbsp; To: {toDate}</div></div>
