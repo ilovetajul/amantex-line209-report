@@ -69,12 +69,45 @@ export default function FinishingRcvIronReport({ selectedUnits }: { selectedUnit
 
   const dates = useMemo(() => fromDate && toDate && fromDate <= toDate ? dateList(fromDate, toDate) : [], [fromDate, toDate]);
   const downloadPdf = () => {
-    document.body.classList.add("finishing-report-active");
-    const cleanup = () => document.body.classList.remove("finishing-report-active");
-    window.addEventListener("afterprint", cleanup, { once: true });
-    // Fallback cleanup for browsers that do not dispatch afterprint reliably.
-    window.setTimeout(cleanup, 60_000);
-    window.print();
+    const report = document.querySelector(".finishing-report-print");
+    if (!report) {
+      setError("The report is not ready to print. Generate it again and retry.");
+      return;
+    }
+    // Print only the report in an isolated document, not the hidden dashboard.
+    const printWindow = window.open("", "_blank", "width=1200,height=850");
+    if (!printWindow) {
+      setError("The browser blocked the print window. Allow pop-ups for this site and try again.");
+      return;
+    }
+    printWindow.document.open();
+    printWindow.document.write(`<!doctype html>
+<html><head><meta charset="utf-8"><title>Finishing RCV &amp; Iron Report</title>
+<style>
+  @page { size: A4 landscape; margin: 8mm; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; width: 100%; background: #fff; color: #172033; font-family: Arial, sans-serif; }
+  .finishing-report-print { display: block; width: 100%; padding: 0; }
+  .finishing-report-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 4mm; padding: 0 0 3mm; border-bottom: 1.5px solid #203b5d; }
+  .print-brand { color: #17365b; font-size: 16pt; font-weight: 800; letter-spacing: 2px; }
+  .finishing-report-title { color: #203b5d; font-size: 11pt; font-weight: 800; text-align: center; }
+  .finishing-report-period { color: #536176; font-size: 8pt; white-space: nowrap; }
+  .table-wrap { display: block; width: 100%; overflow: visible; }
+  .finishing-report-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: collapse; }
+  .finishing-report-table th, .finishing-report-table td { border: .25mm solid #cbd5e1; padding: 1.15mm .75mm; font-size: 6pt; line-height: 1.08; text-align: left; white-space: normal; overflow-wrap: anywhere; vertical-align: middle; }
+  .finishing-report-table th { background: #e9eef5; color: #26354a; font-weight: 700; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .finishing-report-table thead { display: table-header-group; }
+  .finishing-report-table tr { break-inside: avoid; page-break-inside: avoid; }
+  .finishing-report-note { margin: 2mm 0 0; color: #64748b; font-size: 6pt; }
+</style></head><body>${report.outerHTML}</body></html>`);
+    printWindow.document.close();
+    printWindow.onload = () => {
+      printWindow.focus();
+      window.setTimeout(() => {
+        printWindow.print();
+        printWindow.onafterprint = () => printWindow.close();
+      }, 250);
+    };
   };
 
   const runReport = async () => {
@@ -110,7 +143,7 @@ export default function FinishingRcvIronReport({ selectedUnits }: { selectedUnit
     <div className="finishing-report-print">
       <div className="finishing-report-heading"><div className="print-brand">AMANTEX</div><div className="finishing-report-title">FINISHING RCV & IRON REPORT</div><div className="finishing-report-period">From: {fromDate} &nbsp; To: {toDate}</div></div>
       <div className="table-wrap">
-        <table className="finishing-report-table">
+        <table className="finishing-report-table">\n          <colgroup>{[4,7,7,10,6,6,6,6,5,6,6,5,6,5,5,5,5].map((width, index) => <col key={index} style={{ width: `${width}%` }} />)}</colgroup>
           <thead><tr>{["Line No","Buyer","ATL","Style","Colour","PO","Qty","Input","D RCV","TTL RCV","RCV Bal","D Iron","TTL Iron","Iron Bal","D Output","T Output","Output Bal"].map(label => <th key={label}>{label}</th>)}</tr></thead>
           <tbody>
             {rows.length ? rows.map(row => <tr key={row.key}>
