@@ -72,6 +72,8 @@ export default function FinishingRcvIronReport({ selectedUnits }: { selectedUnit
     document.body.classList.add("finishing-report-active");
     const cleanup = () => document.body.classList.remove("finishing-report-active");
     window.addEventListener("afterprint", cleanup, { once: true });
+    // Fallback cleanup for browsers that do not dispatch afterprint reliably.
+    window.setTimeout(cleanup, 60_000);
     window.print();
   };
 
@@ -80,7 +82,7 @@ export default function FinishingRcvIronReport({ selectedUnits }: { selectedUnit
     if (dates.length > 31) { setError("Please select a date range of 31 days or fewer."); return; }
     setLoading(true); setError(""); setDailyData([]);
     try {
-      const data = await mapWithConcurrency(dates, 3, loadDate);
+      const data = await mapWithConcurrency(dates, 4, loadDate);
       setDailyData(data);
       setLoadedRange(`${fromDate} to ${toDate}`);
     } catch (e) {
