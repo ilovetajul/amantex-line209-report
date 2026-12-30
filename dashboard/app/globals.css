@@ -196,3 +196,129 @@ html { scroll-behavior: smooth; }
     visibility:hidden !important;
   }
 }
+
+
+/* Finishing report: stable A4 landscape pagination and no overflow-generated blank pages. */
+@media print {
+  @page {
+    size: A4 landscape;
+    margin: 8mm;
+  }
+
+  html,
+  body {
+    width: auto !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
+  }
+
+  body.finishing-report-active * {
+    visibility: hidden !important;
+  }
+
+  body.finishing-report-active .finishing-report-print,
+  body.finishing-report-active .finishing-report-print * {
+    visibility: visible !important;
+  }
+
+  body.finishing-report-active .finishing-report-print {
+    display: block !important;
+    position: static !important;
+    inset: auto !important;
+    width: 100% !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    color: #172033 !important;
+    background: #fff !important;
+    break-after: auto !important;
+    page-break-after: auto !important;
+  }
+
+  body.finishing-report-active .finishing-report-panel,
+  body.finishing-report-active .finishing-report-print .table-wrap {
+    display: block !important;
+    height: auto !important;
+    max-height: none !important;
+    overflow: visible !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  body.finishing-report-active .finishing-report-heading {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 8px !important;
+    margin: 0 0 5mm !important;
+    padding: 0 0 3mm !important;
+    border-top: 0 !important;
+    border-bottom: 1.5px solid #203b5d !important;
+    break-after: avoid-page !important;
+    page-break-after: avoid !important;
+  }
+
+  body.finishing-report-active .finishing-report-title {
+    font-size: 12pt !important;
+    text-align: center !important;
+  }
+
+  body.finishing-report-active .finishing-report-period {
+    font-size: 8pt !important;
+    white-space: nowrap !important;
+  }
+
+  body.finishing-report-active .finishing-report-table {
+    width: 100% !important;
+    min-width: 0 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    break-inside: auto !important;
+    page-break-inside: auto !important;
+  }
+
+  body.finishing-report-active .finishing-report-table thead {
+    display: table-header-group !important;
+  }
+
+  body.finishing-report-active .finishing-report-table tfoot {
+    display: table-footer-group !important;
+  }
+
+  body.finishing-report-active .finishing-report-table tr {
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+
+  body.finishing-report-active .finishing-report-table th,
+  body.finishing-report-active .finishing-report-table td {
+    padding: 2.2mm 1.2mm !important;
+    border: 0.25mm solid #cbd5e1 !important;
+    font-size: 6.5pt !important;
+    line-height: 1.2 !important;
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+    word-break: normal !important;
+    vertical-align: middle !important;
+  }
+
+  body.finishing-report-active .finishing-report-table th {
+    background: #e9eef5 !important;
+    color: #26354a !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body.finishing-report-active .finishing-report-note {
+    margin-top: 3mm !important;
+    font-size: 6.5pt !important;
+    break-inside: avoid !important;
+    page-break-inside: avoid !important;
+  }
+}
