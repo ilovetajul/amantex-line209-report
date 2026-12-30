@@ -92,6 +92,7 @@ export function normalizeProductionResponse(
         buyer: String(item.BYR_ACC_GRP_NAME_EN || ""),
         style: String(item.STYLE_NO || ""),
         order: String(item.ORDER_NO || ""),
+        orderQty: item.ORDER_QTY === null || item.ORDER_QTY === undefined || item.ORDER_QTY === "" ? null : qty(item.ORDER_QTY),
         hourly,
         gwh,
         otwh,
