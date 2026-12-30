@@ -29,6 +29,7 @@ function sample() {
               BYR_ACC_GRP_NAME_EN: "Buyer A",
               STYLE_NO: "STYLE-A",
               ORDER_NO: "ORDER-A",
+              ORDER_QTY: "1,200",
               DAY_TARGET: "1,000",
               HRLY_TARGET: 100,
               INPUT_QTY: 450,
@@ -83,6 +84,7 @@ test("normalizes supported ERP envelope shapes into the dashboard contract", () 
   assert.equal(result.records[0].achieved, 400);
   assert.equal(result.records[0].hourlyTotal, 400);
   assert.equal(result.records[0].inputQty, 450);
+  assert.equal(result.records[0].orderQty, 1200);
   assert.equal(result.records[0].outputQty, 400);
   assert.deepEqual(result.records[0].hourly, [
     { hour: "H1", qty: 150 },
