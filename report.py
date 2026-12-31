@@ -21,7 +21,7 @@ def find_209_rows(page):
                     const firstTd = trs[i].querySelector('td');
                     if (!firstTd) continue;
                     const txt = firstTd.innerText.trim();
-                    if (txt === '206' || txt.startsWith('206\\n')) {
+                    if (txt === '209' || txt.startsWith('209\\n')) {
                         const span = parseInt(firstTd.getAttribute('rowspan') || '1', 10);
                         const result = [];
                         for (let k = 0; k < span && (i + k) < trs.length; k++) {
@@ -78,6 +78,17 @@ def send_telegram(message):
     api_url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     resp = requests.post(api_url, json={"chat_id": CHAT_ID, "text": message}, timeout=20)
     resp.raise_for_status()
+
+    try:
+        result = resp.json()
+    except ValueError as exc:
+        raise RuntimeError("Telegram API returned an invalid JSON response.") from exc
+
+    if not isinstance(result, dict) or result.get("ok") is not True:
+        description = result.get("description", "Telegram did not accept the message.") if isinstance(result, dict) else "Telegram did not accept the message."
+        raise RuntimeError(description)
+
+    print("Telegram API accepted the report message.")
 
 def main():
     bd_now = datetime.now(timezone(timedelta(hours=6)))
