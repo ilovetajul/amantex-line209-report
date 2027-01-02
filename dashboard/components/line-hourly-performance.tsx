@@ -29,14 +29,14 @@ function getStatus(achieved: number, target: number | null): Status {
   if (target === null || target <= 0) return "unknown";
   const rate = achieved / target * 100;
   if (rate >= 90) return "good";
-  if (rate >= 70) return "medium";
+  if (rate >= 80) return "medium";
   return "weak";
 }
 
 const statusMeta: Record<Status, { label: string; color: string; background: string }> = {
   good: { label: "Good · 90%+", color: "#137a3d", background: "#e8f5ec" },
-  medium: { label: "Moderate · 70–89%", color: "#8a5a00", background: "#fff4d9" },
-  weak: { label: "Below 70%", color: "#b4232c", background: "#fdebec" },
+  medium: { label: "Moderate · 80–89%", color: "#8a5a00", background: "#fff4d9" },
+  weak: { label: "Below 80%", color: "#b4232c", background: "#fdebec" },
   idle: { label: "No production", color: "#64748b", background: "#eef2f6" },
   unknown: { label: "Target unavailable", color: "#475569", background: "#eef2f6" },
 };
@@ -116,8 +116,8 @@ export default function LineHourlyPerformance({ records, loading }: Props) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 8, padding: "0 16px 14px" }}>
         {([
           ["all", "All lines", lines.length],
-          ["weak", "Below 70%", counts.weak],
-          ["medium", "70–89%", counts.medium],
+          ["weak", "Below 80%", counts.weak],
+          ["medium", "80–89%", counts.medium],
           ["good", "90%+", counts.good],
           ["idle", "No production", counts.idle],
         ] as const).map(([value, label, count]) => (
