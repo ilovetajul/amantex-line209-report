@@ -11,6 +11,7 @@ import ProductionAlerts from "@/components/production-alerts";
 import { sumComplete } from "@/lib/erp-aggregation";
 import ReportExport from "@/components/report-export";
 import FinishingRcvIronReport from "@/components/finishing-rcv-iron-report";
+import LineHourlyPerformance from "@/components/line-hourly-performance";
 import responsibilityGroups from "@/config/responsibility-mapping.json";
 import { matchesResponsibility, responsibilityLabel, type ResponsibilityGroup } from "@/lib/responsibility-mapping";
 import { matchesLineSelection, matchesUnitSelection } from "@/lib/filter-selection";
@@ -351,6 +352,8 @@ export default function ProductionDashboard() {
           <div className="chart-wrap" style={{height:340}}>{bottomLineTotals.length ? <Bar data={{labels:bottomLineTotals.map(x=>x.label),datasets:[{label:"Achieved",data:bottomLineTotals.map(x=>x.achieved),backgroundColor:"#d58a57",borderRadius:4},{label:"Daily Target",data:bottomLineTotals.map(x=>x.target),backgroundColor:"#e8a24a",borderRadius:4}]}} options={{indexAxis:"y",responsive:true,maintainAspectRatio:false,plugins:{legend:{display:true,labels:{color:"#8793a4",font:{size:10}}},tooltip:{callbacks:{afterLabel:(context)=>{const row=bottomLineTotals[context.dataIndex];return row.rate===null?"Achievement rate unavailable":"Achievement rate: "+row.rate.toFixed(1)+"%";}}}},scales:{x:{beginAtZero:true,grid:{color:"#edf0f5"},ticks:{color:"#8793a4",font:{size:9}}},y:{grid:{display:false},ticks:{color:"#8793a4",font:{size:9}}}}}}/> : <div className="empty-chart">No line performance data available.</div>}</div>
         </section>
       </div>
+
+      <LineHourlyPerformance records={records} loading={loading} />
 
       <div id="reports-history"><ReportExport date={date} unit={selectedUnitLabel} lineLabel={selectedLineLabel} buyer={buyer} jobSearch={jobSearch} records={records} /></div>
       <FinishingRcvIronReport selectedUnits={selectedUnits} />
